@@ -97,8 +97,9 @@ Everything is in Portuguese, Spanish and English (`pt`, `es`, `en`).
 | `store/banners/share-1200x630-<locale>.png` | 1200 × 630 | Link preview image (website, shared links) |
 | `store/banners/header-1500x500-<locale>.png` | 1500 × 500 | Header for social profiles or a web page |
 
-Each screenshot folder has six screens, numbered in upload order: feed, verse by mood, deep study, Bible book
-list, chapter, journey. The App Store has no header image, so the banners other than the Play feature graphic
+Each screenshot folder has seven screens, numbered in upload order: feed, verse by mood, deep study, Bible book
+list, chapter, journey, achievements. The landing page shows smaller copies of four of them
+(`backend/public/landing/<locale>/`); regenerate both together. The App Store has no header image, so the banners other than the Play feature graphic
 are for the web.
 
 How they were made: the PWA served by a local backend, opened in headless Chromium at each store's pixel size,
