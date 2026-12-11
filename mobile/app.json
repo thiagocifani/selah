@@ -45,6 +45,12 @@
       "typedRoutes": true,
       "reactCompiler": true,
       "baseUrl": "/app"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "51d1b437-0330-486f-b44e-8ceffec08ac4"
+      }
+    },
+    "owner": "thiagocifani"
   }
 }
