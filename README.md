@@ -67,8 +67,10 @@ The code for everything below is in place; each item needs an account or a decis
   native module, so build again after the changes are committed: `npx eas-cli@latest build -p android --profile
   preview`. iPhone needs an Apple Developer membership. The bundle id and Android package are `com.thiagocifani.selah`
   (`com.selahbible.app` was already taken at Apple); they cannot change after the first store submission.
-- **The web app sells nothing.** In the PWA the paywall is the demo: it unlocks the three bundled studies on
-  that browser, and the server still refuses the rest. Selling on the web would need RevenueCat Web Billing.
+- **The web app sells nothing.** In the PWA "Try 7 days free" starts a real 7-day trial on the server
+  (`POST /api/v1/trial`, once per install), so every study loads during it. When it ends there is nothing to buy
+  on the web: "Subscribe" there is still the demo and the server refuses the studies. Selling on the web would
+  need RevenueCat Web Billing.
 
 - **Notifications.** The evening reminder (20:00 on days with no reading yet, planned a week ahead by the phone
   itself) works in any build once the reader turns notifications on in Journey. The push sent when a friend

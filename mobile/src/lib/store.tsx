@@ -50,6 +50,8 @@ type Actions = {
   startTrial(): Promise<boolean>;
   subscribe(): Promise<boolean>;
   restore(): Promise<boolean>;
+  /** Tells the server about a trial started where there is no store (the web app). Safe to repeat. */
+  claimTrial(): Promise<void>;
   /** Registers this phone for pushes again; on launch, when notifications are on. */
   registerPush(): Promise<void>;
   /** Turns notifications on or off for this phone. Resolves false when the phone refused permission. */
@@ -169,8 +171,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         // The server forgets the phone anyway the first time a push to it bounces.
       }
     };
+    // Without a store, the trial this phone started has to be told to the server, which is
+    // what hands out the studies. The server's dates win: it started the clock.
+    const claimTrial = async () => {
+      const started = latest.current.entitlement.trialStartedAt;
+      if (!purchases.isDemo || !api.apiConfigured || !started) return;
+      try {
+        const server = await api.claimTrial(started, latest.current.locale);
+        const current = latest.current.entitlement;
+        const next = withServerEntitlement(current, server);
+        if (next.trialStartedAt !== current.trialStartedAt || next.premiumUntil !== current.premiumUntil) {
+          store({ ...latest.current, entitlement: next });
+          setNow(Date.now());
+        }
+      } catch {
+        // Offline: the next launch, or the next study opened, tries again.
+      }
+    };
     return {
       registerPush,
+      claimTrial,
       setNotifications: async (on) => {
         if (on) {
           const s = latest.current;
@@ -213,7 +233,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         commit({ ...s, progress, chapters });
         return events;
       },
-      startTrial: async () => setEntitlement(await purchases.startTrial(latest.current.entitlement)),
+      startTrial: async () => {
+        const premium = setEntitlement(await purchases.startTrial(latest.current.entitlement));
+        await claimTrial();
+        return premium;
+      },
       subscribe: async () => setEntitlement(await purchases.subscribe(latest.current.entitlement)),
       restore: async () => setEntitlement(await purchases.restore(latest.current.entitlement)),
       refreshPurchases: async () => {
@@ -291,6 +315,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         actions.sync();
         if (!purchases.isDemo) actions.refreshPurchases();
         actions.registerPush();
+        actions.claimTrial();
       });
     return () => {
       cancelled = true;

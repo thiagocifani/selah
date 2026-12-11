@@ -9,3 +9,17 @@ body {
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
 }
+
+/*
+ * A phone browser slides its own toolbars away while the page scrolls, which makes the window
+ * taller. `height: 100%` keeps the size the window had with the toolbars showing, leaving an
+ * empty band at the bottom and hiding whatever was below it. The dynamic viewport unit follows
+ * the window as it grows and shrinks.
+ */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}

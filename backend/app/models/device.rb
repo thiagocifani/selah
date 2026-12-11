@@ -8,6 +8,7 @@ class Device < ApplicationRecord
   USERNAME_FORMAT = /\A[a-z0-9_]{3,20}\z/
 
   PASSWORD_LENGTH = (8..72)
+  TRIAL_DAYS = 7
 
   has_secure_token :token
   has_secure_password validations: false
@@ -81,6 +82,18 @@ class Device < ApplicationRecord
     return if trial_started_at && trial_started_at <= time
 
     update!(trial_started_at: time)
+  end
+
+  # The free trial for installs that have no store behind them (the web app). It starts once,
+  # runs TRIAL_DAYS and is never extended by asking again. `claimed` is when the app says it
+  # began; it is believed only inside the last TRIAL_DAYS, so an old claim cannot stretch it.
+  def start_trial!(claimed = nil)
+    return self if trial_started_at
+
+    now = Time.current
+    start = claimed && claimed.between?(TRIAL_DAYS.days.ago, now) ? claimed : now
+    update!(trial_started_at: start, premium_until: [ premium_until, start + TRIAL_DAYS.days ].compact.max)
+    self
   end
 
   def premium?

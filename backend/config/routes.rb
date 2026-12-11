@@ -15,6 +15,7 @@ Rails.application.routes.draw do
       delete "account", to: "accounts#destroy"
       post "session", to: "sessions#create"
       put "sync", to: "sync#update"
+      post "trial", to: "trials#create"
       put "push_token", to: "push_tokens#update"
       delete "push_token", to: "push_tokens#destroy"
 

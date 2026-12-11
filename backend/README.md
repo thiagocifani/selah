@@ -66,6 +66,7 @@ All bodies are JSON. Authenticated endpoints take `Authorization: Bearer <token>
 | `POST /api/v1/account` | bearer | Body `{email, password}`. Gives the install an account and emails a confirmation link. |
 | `POST /api/v1/account/confirmation` | bearer | Sends the confirmation link again. `{"verified":true}` when there is nothing left to confirm. |
 | `POST /api/v1/password/reset` | none | Body `{email}`. Emails a link to choose a new password; answers `202` whether or not the address has an account. |
+| `POST /api/v1/trial` | bearer | Starts the 7-day free trial once for an install with no store behind it (the web app); asking again never extends it. In the phone apps the store starts the trial, through the webhook. |
 | `PUT /api/v1/push_token` | bearer | Body `{token, platform}`: this phone's Expo push token. `DELETE` with `{token}` removes it. |
 | `POST /webhooks/revenuecat` | shared secret | `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`. |
 

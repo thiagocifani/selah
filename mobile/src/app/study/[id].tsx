@@ -67,20 +67,27 @@ export default function StudyScreen() {
 }
 
 function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
-  const { t } = useStore();
+  const { t, actions } = useStore();
   const bundled = BUNDLED_STUDIES[verse.id]?.[locale];
-  const [remote, setRemote] = useState<Study | 'loading' | 'failed'>('loading');
+  const [remote, setRemote] = useState<Study | 'loading' | 'failed' | 'locked'>('loading');
 
   useEffect(() => {
     if (bundled) return;
     let cancelled = false;
-    fetchStudy(verse, locale, () => cancelled).then((result) => {
-      if (!cancelled) setRemote(result.ok ? result.study : 'failed');
-    });
+    (async () => {
+      let result = await fetchStudy(verse, locale, () => cancelled);
+      if (!result.ok && result.reason === 'premium_required') {
+        // The server may not have heard of a trial started on this phone yet: tell it, ask once more.
+        await actions.claimTrial();
+        result = await fetchStudy(verse, locale, () => cancelled);
+      }
+      if (cancelled) return;
+      setRemote(result.ok ? result.study : result.reason === 'premium_required' ? 'locked' : 'failed');
+    })();
     return () => {
       cancelled = true;
     };
-  }, [bundled, verse, locale]);
+  }, [bundled, verse, locale, actions]);
 
   const study = bundled ?? remote;
 
@@ -92,10 +99,11 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
       </View>
     );
   }
-  if (study === 'failed') {
+  if (study === 'failed' || study === 'locked') {
     return (
       <View style={styles.status}>
-        <Text style={styles.statusText}>{t('study_unavailable')}</Text>
+        <Text style={styles.statusText}>{t(study === 'locked' ? 'study_plus_needed' : 'study_unavailable')}</Text>
+        {study === 'locked' && <PrimaryButton label={t('premium')} onPress={() => router.push('/paywall')} />}
       </View>
     );
   }

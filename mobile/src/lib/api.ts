@@ -124,6 +124,19 @@ export async function fetchStudy(verse: Verse, locale: Locale, cancelled: () => 
   }
 }
 
+/**
+ * Starts the free trial on the server for an install with no store behind it (the web app),
+ * so the studies it unlocks can actually be loaded. Asking again never extends it.
+ */
+export async function claimTrial(
+  startedAt: string,
+  locale: Locale,
+): Promise<{ trial_started_at: string | null; premium_until: string | null }> {
+  const res = await request(locale, '/api/v1/trial', { method: 'POST', body: JSON.stringify({ started_at: startedAt }) });
+  if (!res.ok) throw new Error(`trial: ${res.status}`);
+  return ((await res.json()) as { entitlement: { trial_started_at: string | null; premium_until: string | null } }).entitlement;
+}
+
 /** Thrown when the server refuses what was written. `reason` is its error code. */
 export class Refused extends Error {
   readonly reason: 'blocked_words' | 'banned';
