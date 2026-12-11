@@ -1,0 +1,102 @@
+<% content_for :title, t("landing.title") %>
+<% content_for :head do %>
+  <meta name="description" content="<%= t("landing.description") %>">
+  <meta name="theme-color" content="#09090b">
+  <meta name="color-scheme" content="dark">
+  <% PagesController::LOCALES.each do |code| %>
+    <link rel="alternate" hreflang="<%= code %>" href="<%= localized_home_url(locale: code) %>">
+  <% end %>
+<% end %>
+
+<header class="nav">
+  <a class="brand" href="<%= localized_home_path(locale: I18n.locale) %>">Selah</a>
+  <nav class="langs" aria-label="Language">
+    <% { "pt" => "Português", "es" => "Español", "en" => "English" }.each do |code, name| %>
+      <%= link_to code.upcase, localized_home_path(locale: code), lang: code, title: name,
+                  "aria-current": (I18n.locale.to_s == code ? "page" : nil) %>
+    <% end %>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1><%= t("landing.hero.title") %></h1>
+      <p class="lead"><%= t("landing.hero.body") %></p>
+      <div class="cta">
+        <a class="button" href="/app"><%= t("landing.open_app") %></a>
+        <p class="soon"><%= t("landing.soon") %></p>
+      </div>
+    </div>
+
+    <div class="phone" aria-hidden="true">
+      <div class="phone-top">
+        <span class="pill">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 2 1.5 2.5 2 2.500C11 8 10.5 5 12 2z"/></svg>
+          12
+        </span>
+        <span class="goal">
+          <span><%= t("landing.phone.goal") %></span>
+          <span class="track"><span class="fill"></span></span>
+        </span>
+      </div>
+      <div class="phone-verse">
+        <p class="mark">“</p>
+        <p class="verse"><%= t("landing.phone.verse") %></p>
+        <p class="reference"><%= t("landing.phone.reference") %></p>
+      </div>
+      <div class="phone-actions">
+        <span class="round"></span>
+        <span class="round"></span>
+        <span class="deeper"><%= t("landing.phone.deeper") %></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2><%= t("landing.features.heading") %></h2>
+    <div class="features">
+      <% %w[scroll streak freeze study].each do |key| %>
+        <article class="feature">
+          <h3><%= t("landing.features.#{key}.title") %></h3>
+          <p><%= t("landing.features.#{key}.body") %></p>
+        </article>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2><%= t("landing.plus.heading") %></h2>
+    <div class="plans">
+      <article class="plan">
+        <h3><%= t("landing.plus.free_title") %></h3>
+        <ul><% t("landing.plus.free_items").each do |item| %><li><%= item %></li><% end %></ul>
+      </article>
+      <article class="plan plan-plus">
+        <h3><%= t("landing.plus.plus_title") %></h3>
+        <ul><% t("landing.plus.plus_items").each do |item| %><li><%= item %></li><% end %></ul>
+      </article>
+    </div>
+    <p class="trial"><%= t("landing.plus.trial") %></p>
+  </section>
+
+  <section class="section faq">
+    <h2><%= t("landing.faq.heading") %></h2>
+    <% t("landing.faq.items").each do |item| %>
+      <details>
+        <summary><%= item[:q] %></summary>
+        <p><%= item[:a] %></p>
+      </details>
+    <% end %>
+  </section>
+
+  <section class="closing">
+    <h2><%= t("landing.closing") %></h2>
+    <a class="button" href="/app"><%= t("landing.open_app") %></a>
+  </section>
+</main>
+
+<footer class="footer">
+  <p><%= t("landing.footer.translations") %></p>
+  <p>© <%= Date.current.year %> Selah</p>
+</footer>

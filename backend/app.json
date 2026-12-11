@@ -1,0 +1,33 @@
+{
+  "name": "selah-backend",
+  "description": "API backend for Selah, a verse-at-a-time Bible reading app.",
+  "stack": "heroku-24",
+  "buildpacks": [{ "url": "heroku/ruby" }],
+  "addons": [{ "plan": "heroku-postgresql:essential-0" }],
+  "formation": {
+    "web": { "quantity": 1, "size": "basic" }
+  },
+  "env": {
+    "RAILS_MASTER_KEY": {
+      "description": "Contents of config/master.key (decrypts config/credentials.yml.enc)."
+    },
+    "ANTHROPIC_API_KEY": {
+      "description": "Claude API key used to generate deep studies. Without it the studies endpoint answers 503.",
+      "required": false
+    },
+    "ANTHROPIC_MODEL": {
+      "description": "Claude model used for deep studies.",
+      "value": "claude-opus-5-5",
+      "required": false
+    },
+    "REVENUECAT_WEBHOOK_AUTH": {
+      "description": "Exact value RevenueCat sends in the Authorization header of its webhooks.",
+      "generator": "secret"
+    },
+    "RAILS_ENV": { "value": "production" },
+    "RACK_ENV": { "value": "production" },
+    "RAILS_LOG_LEVEL": { "value": "info", "required": false },
+    "RAILS_MAX_THREADS": { "value": "5", "required": false },
+    "WEB_CONCURRENCY": { "value": "2", "required": false }
+  }
+}

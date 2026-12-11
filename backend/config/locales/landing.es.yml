@@ -1,0 +1,51 @@
+es:
+  landing:
+    title: "Selah — Recorre las Escrituras, un versículo a la vez"
+    description: "Cambia unos minutos de scroll sin fin por las Escrituras. Un versículo por deslizamiento, una racha diaria que te hace volver y estudio profundo cuando quieras entender más."
+    open_app: "Abrir la app web"
+    soon: "Próximamente para iPhone y Android"
+    hero:
+      title: "Tu próximo scroll puede ser la Palabra."
+      body: "Un versículo por deslizamiento. Dos minutos al día. Una racha que hace mañana más fácil que hoy."
+    phone:
+      reference: "Salmos 119:105"
+      verse: "Lámpara es á mis pies tu palabra, y lumbrera á mi camino."
+      goal: "3 de 5 hoy"
+      deeper: "Profundizar"
+    features:
+      heading: "Hecho para volverse hábito"
+      scroll:
+        title: "Un versículo a la vez"
+        body: "Un feed a pantalla completa, sin nada más. Desliza hacia arriba para el siguiente versículo; cada día llega un orden nuevo."
+      streak:
+        title: "Una racha que vale la pena"
+        body: "Elige una meta diaria de 3 a 20 versículos. Cúmplela para aumentar tu racha, ganar XP y subir de Buscador a Pastor."
+      freeze:
+        title: "Gracia para los días perdidos"
+        body: "La vida pasa. Un protector de racha cubre un día perdido, y ganas otro cada siete días seguidos."
+      study:
+        title: "Entiende lo que lees"
+        body: "Toca cualquier versículo para ver su sentido en lenguaje sencillo, el contexto histórico, el griego y el hebreo originales y referencias cruzadas."
+    plus:
+      heading: "Gratis para leer. Plus para profundizar."
+      free_title: "Gratis, siempre"
+      free_items: ["El feed completo de versículos", "Rachas, metas, XP y logros", "Portugués, español e inglés"]
+      plus_title: "Selah Plus"
+      plus_items: ["Un estudio profundo para cada versículo", "Contexto histórico y literario", "Palabras clave en griego y hebreo", "Referencias cruzadas y preguntas de reflexión"]
+      trial: "Prueba Plus gratis por 7 días. Después es una suscripción mensual a través del App Store o Google Play, y puedes cancelar antes de que termine la prueba sin pagar nada."
+    faq:
+      heading: "Preguntas, respondidas"
+      items:
+        - q: "¿De verdad es gratis?"
+          a: "Sí. Leer el feed, mantener tu racha y seguir tu progreso es gratis, sin límite de tiempo. Solo los estudios profundos forman parte de Selah Plus."
+        - q: "¿Qué pasa después de los 7 días de prueba?"
+          a: "Si no haces nada, la suscripción comienza y se cobra cada mes por el App Store o Google Play. Cancela en cualquier momento antes de que termine la prueba y no se te cobra."
+        - q: "¿Qué traducciones de la Biblia se usan?"
+          a: "Reina-Valera 1909 en español, Bíblia Livre en portugués y King James Version en inglés."
+        - q: "¿Quién escribe los estudios profundos?"
+          a: "Los estudios se preparan con ayuda de IA, orientada a seguir la investigación bíblica consolidada, mantenerse neutral entre denominaciones y avisar cuando los estudiosos discrepan. Son un apoyo al estudio, no un sustituto de tu iglesia ni de un comentario."
+        - q: "No tengo tiempo."
+          a: "La meta por defecto es de cinco versículos, unos dos minutos. Puedes bajarla a tres."
+    closing: "Empieza con un versículo hoy."
+    footer:
+      translations: "Texto bíblico: Reina-Valera 1909, Bíblia Livre (CC BY 3.0 BR), King James Version."

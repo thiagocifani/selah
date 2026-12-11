@@ -1,0 +1,29 @@
+# Throttling. Counters live in process memory (per dyno), which is enough to stop
+# abuse of the two expensive endpoints; point Rack::Attack.cache.store at Redis
+# if the app ever runs on several dynos and needs exact limits.
+class Rack::Attack
+  Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+  Rack::Attack.enabled = !Rails.env.test?
+
+  STUDY_PATH = %r{\A/api/v1/studies/}
+
+  bearer = ->(req) { req.get_header("HTTP_AUTHORIZATION").to_s[/\ABearer\s+(.+)\z/i, 1] }
+
+  throttle("devices/ip", limit: 10, period: 1.hour) do |req|
+    req.ip if req.post? && req.path == "/api/v1/devices"
+  end
+
+  throttle("studies/ip", limit: 60, period: 1.minute) do |req|
+    req.ip if req.get? && req.path.match?(STUDY_PATH)
+  end
+
+  throttle("studies/token", limit: 30, period: 1.hour) do |req|
+    bearer.call(req) if req.get? && req.path.match?(STUDY_PATH)
+  end
+
+  self.throttled_responder = lambda do |request|
+    match = request.env["rack.attack.match_data"] || {}
+    retry_after = (match[:period].to_i - (match[:epoch_time].to_i % [ match[:period].to_i, 1 ].max)).to_s
+    [ 429, { "content-type" => "application/json", "retry-after" => retry_after }, [ { error: "rate_limited" }.to_json ] ]
+  end
+end

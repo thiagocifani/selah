@@ -1,0 +1,57 @@
+# Selah
+
+Scroll Scripture one verse at a time. iOS and Android app (Expo), installable web app (PWA), Rails backend and landing page.
+
+| Folder | What it is |
+| --- | --- |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
+| `backend/` | Rails 8.1 API + landing page (`/pt`, `/es`, `/en`) + the PWA at `/app`. Deploys to Heroku. See `backend/README.md`. |
+
+## Run it
+
+```bash
+cd mobile && npm run web        # app in the browser
+cd mobile && npx expo start     # then press i (needs Xcode) or a (needs Android Studio), or scan with Expo Go
+cd backend && bin/rails server -p 3055   # API + landing page at /pt, /es, /en
+```
+
+To point the app at the backend, copy `mobile/.env.example` to `mobile/.env`.
+
+## Web app (PWA)
+
+`cd mobile && npm run build:pwa` exports the Expo web build, adds the manifest and service worker, and copies it
+to `backend/public/app`. That folder is committed, because Heroku only builds the Ruby app. Rebuild and commit it
+whenever the app changes.
+
+## Deploy
+
+```bash
+git push origin main
+git subtree push --prefix backend heroku main
+```
+
+## Checks
+
+```bash
+cd mobile && npm test && npx tsc --noEmit && npx expo lint
+cd backend && bin/rails test && bin/rubocop
+```
+
+## Not done yet
+
+- **Store billing.** `mobile/src/lib/purchases.ts` is a local simulation of the 7-day trial. Release needs a
+  RevenueCat implementation of the same interface, plus the subscription product (with a 7-day free
+  introductory offer) in App Store Connect and Google Play. The backend webhook for it already exists.
+- **Prices** in `mobile/src/i18n/index.ts` (`PRICE`) are placeholders.
+- **Deep studies** are bundled for John 3:16, Psalm 23:1 and Philippians 4:13. Every other verse is generated
+  by the backend with the Claude API (`ANTHROPIC_API_KEY`), which has not been exercised with a real key.
+- **The Bible reader needs the backend.** Chapters come from `GET /api/v1/chapters/...`; run `bin/rails bible:import`
+  once on each database (done locally: 1,189 chapters in all three translations).
+- **Splash and Android adaptive icon** are still the Expo template images.
+
+## Scripture text
+
+King James Version (en), Bíblia Livre (pt, CC BY 3.0 BR — attribution required), Reina-Valera 1909 (es),
+fetched from api.getbible.net. Confirm the licence terms of each before publishing.
+
+Animation and interaction decisions follow https://github.com/emilkowalski/skills (`animate-expo`, `mobile-native`).

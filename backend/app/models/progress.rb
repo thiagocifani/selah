@@ -1,0 +1,104 @@
+class Progress < ApplicationRecord
+  MAX_DAYS = 5000
+  COUNTERS = %w[current_streak longest_streak xp verses_read daily_goal streak_freezes].freeze
+
+  class InvalidState < StandardError; end
+
+  belongs_to :device
+
+  validates :current_streak, :longest_streak, :xp, :verses_read, :streak_freezes,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :daily_goal, numericality: { only_integer: true, greater_than: 0 }
+
+  # Conservatively merges a client-side progress snapshot into the server state.
+  #
+  # - xp / verses_read / longest_streak: the larger value wins (never goes down)
+  # - days: union of both maps, taking the larger count for each day
+  # - last_read_on: the later date wins and brings its current_streak and
+  #   streak_freezes with it (on a tie, the larger streak and the client's freezes)
+  # - daily_goal: a user setting, so the client's value wins when sent
+  #
+  # Raises InvalidState when the payload is malformed.
+  def merge_client_state!(raw)
+    incoming = self.class.normalize(raw)
+
+    self.xp = [ xp, incoming[:xp] ].compact.max
+    self.verses_read = [ verses_read, incoming[:verses_read] ].compact.max
+    self.days = days.merge(incoming[:days] || {}) { |_day, mine, theirs| [ mine.to_i, theirs ].max }
+    self.daily_goal = incoming[:daily_goal] if incoming[:daily_goal]
+
+    merge_streak(incoming)
+
+    self.longest_streak = [ longest_streak, incoming[:longest_streak], current_streak ].compact.max
+    save!
+    self
+  end
+
+  def self.normalize(raw)
+    raw = raw.to_h.with_indifferent_access
+    out = {}
+
+    COUNTERS.each do |key|
+      next if raw[key].nil?
+      out[key.to_sym] = non_negative_integer!(key, raw[key])
+    end
+    raise InvalidState, "daily_goal must be greater than 0" if out[:daily_goal]&.zero?
+
+    out[:last_read_on] = iso_date!("last_read_on", raw[:last_read_on]) if raw[:last_read_on].present?
+    out[:days] = normalize_days(raw[:days]) unless raw[:days].nil?
+    out
+  end
+
+  def self.normalize_days(days)
+    raise InvalidState, "days must be an object of ISO date => count" unless days.respond_to?(:to_h) && !days.is_a?(Array)
+    days = days.to_h
+    raise InvalidState, "days has too many entries" if days.size > MAX_DAYS
+
+    days.each_with_object({}) do |(day, count), memo|
+      memo[iso_date!("days key", day).iso8601] = non_negative_integer!("days[#{day}]", count)
+    end
+  end
+
+  def self.non_negative_integer!(name, value)
+    int = Integer(value, exception: false) if value.is_a?(Integer) || value.is_a?(String)
+    raise InvalidState, "#{name} must be a non-negative integer" if int.nil? || int.negative? || int > 2_000_000_000
+    int
+  end
+
+  def self.iso_date!(name, value)
+    raise InvalidState, "#{name} must be an ISO date (YYYY-MM-DD)" unless value.to_s.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+    Date.iso8601(value.to_s)
+  rescue Date::Error
+    raise InvalidState, "#{name} must be an ISO date (YYYY-MM-DD)"
+  end
+
+  def as_json(*)
+    {
+      current_streak: current_streak,
+      longest_streak: longest_streak,
+      xp: xp,
+      verses_read: verses_read,
+      last_read_on: last_read_on&.iso8601,
+      daily_goal: daily_goal,
+      streak_freezes: streak_freezes,
+      days: days,
+      updated_at: updated_at&.iso8601
+    }
+  end
+
+  private
+
+  def merge_streak(incoming)
+    theirs = incoming[:last_read_on]
+    return if theirs.nil? && last_read_on.present?
+
+    if last_read_on.nil? || (theirs && theirs > last_read_on)
+      self.last_read_on = theirs
+      self.current_streak = incoming[:current_streak] if incoming[:current_streak]
+      self.streak_freezes = incoming[:streak_freezes] if incoming[:streak_freezes]
+    elsif theirs == last_read_on
+      self.current_streak = [ current_streak, incoming[:current_streak] ].compact.max
+      self.streak_freezes = incoming[:streak_freezes] if incoming[:streak_freezes]
+    end
+  end
+end
