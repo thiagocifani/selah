@@ -66,6 +66,7 @@ All bodies are JSON. Authenticated endpoints take `Authorization: Bearer <token>
 | `POST /api/v1/account` | bearer | Body `{email, password}`. Gives the install an account and emails a confirmation link. |
 | `POST /api/v1/account/confirmation` | bearer | Sends the confirmation link again. `{"verified":true}` when there is nothing left to confirm. |
 | `POST /api/v1/password/reset` | none | Body `{email}`. Emails a link to choose a new password; answers `202` whether or not the address has an account. |
+| `PUT /api/v1/push_token` | bearer | Body `{token, platform}`: this phone's Expo push token. `DELETE` with `{token}` removes it. |
 | `POST /webhooks/revenuecat` | shared secret | `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`. |
 
 Use the device's `public_id` as the RevenueCat app user id (`Purchases.logIn(public_id)`); the webhook
@@ -86,6 +87,13 @@ dyno; if it restarts mid-way, the row is still `pending` three minutes later and
 The links in the two emails (`AccountMailer`) open pages served here: `/email/confirm?token=…` and
 `/password/reset?token=…`. Tokens are signed and expire (3 days and 30 minutes); a reset link also stops
 working once the password changes. Changing the password does not sign other phones out.
+
+### Push notifications
+
+When a verse is sent, `NotifyMessageJob` pushes "<name> sent you a verse" to every phone the recipient has
+registered, in the recipient's language, through Expo's push service (`PushSender`). Phones Expo reports as
+gone are forgotten. Set `EXPO_ACCESS_TOKEN` only if enhanced push security is on for the Expo project. The
+evening streak reminder is scheduled by the phone itself and never touches the server.
 
 ### Moderation
 

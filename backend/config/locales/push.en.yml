@@ -1,0 +1,5 @@
+en:
+  push:
+    message:
+      title: "%{name} sent you a verse"
+      body: Open Selah to read it.

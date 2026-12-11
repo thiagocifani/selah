@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,6 +22,7 @@ import {
   titleIndex,
   xpForLevel,
 } from '@/lib/game';
+import { notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 
 const select = () => {
@@ -29,6 +31,8 @@ const select = () => {
 
 export default function JourneyScreen() {
   const { state, actions, now, t } = useStore();
+  const [notifDenied, setNotifDenied] = useState(false);
+  const toggleNotifications = async () => setNotifDenied(!(await actions.setNotifications(!state.notifications)));
   const insets = useSafeAreaInsets();
   const { progress, dailyGoal, locale, entitlement } = state;
 
@@ -126,6 +130,20 @@ export default function JourneyScreen() {
               </Text>
               <PressableScale style={styles.premiumButton} onPress={() => router.push('/account')}>
                 <Text style={styles.premiumButtonLabel}>{state.email ? t('account_manage') : t('account_open')}</Text>
+              </PressableScale>
+            </View>
+          </>
+        )}
+
+        {notificationsSupported && (
+          <>
+            <Text style={styles.sectionTitle}>{t('notif_section')}</Text>
+            <View style={[styles.card, styles.premium]}>
+              <Text style={styles.body}>
+                {t(notifDenied ? 'notif_denied' : state.notifications ? 'notif_on_body' : 'notif_off_body')}
+              </Text>
+              <PressableScale style={styles.premiumButton} accessibilityRole="button" onPress={toggleNotifications}>
+                <Text style={styles.premiumButtonLabel}>{t(state.notifications ? 'notif_turn_off' : 'notif_turn_on')}</Text>
               </PressableScale>
             </View>
           </>

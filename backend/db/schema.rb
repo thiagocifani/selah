@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -112,6 +112,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
     t.index ["device_id"], name: "index_progresses_on_device_id", unique: true
   end
 
+  create_table "push_tokens", force: :cascade do |t|
+    t.bigint "device_id", null: false
+    t.string "token", null: false
+    t.string "platform"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["device_id"], name: "index_push_tokens_on_device_id"
+    t.index ["token"], name: "index_push_tokens_on_token", unique: true
+  end
+
   create_table "studies", force: :cascade do |t|
     t.integer "book", null: false
     t.integer "chapter", null: false
@@ -147,4 +157,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
   add_foreign_key "messages", "devices", column: "recipient_id", on_delete: :cascade
   add_foreign_key "messages", "devices", column: "sender_id", on_delete: :cascade
   add_foreign_key "progresses", "devices", on_delete: :cascade
+  add_foreign_key "push_tokens", "devices", on_delete: :cascade
 end

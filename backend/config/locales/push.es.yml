@@ -1,0 +1,5 @@
+es:
+  push:
+    message:
+      title: "%{name} te envió un versículo"
+      body: Abre Selah para leerlo.

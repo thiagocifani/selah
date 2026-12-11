@@ -341,6 +341,17 @@ export async function resendConfirmation(locale: Locale): Promise<EmailRequest> 
   }
 }
 
+/** Tells the server this phone wants push notifications for the account it is signed in to. */
+export async function registerPushToken(token: string, locale: Locale): Promise<void> {
+  await request(locale, '/api/v1/push_token', { method: 'PUT', body: JSON.stringify({ token, platform: Platform.OS }) });
+}
+
+/** Stops push notifications to this phone. Uses the stored account only: it never creates one. */
+export async function unregisterPushToken(token: string): Promise<void> {
+  if (BASE === undefined || !(await AsyncStorage.getItem(TOKEN_KEY))) return;
+  await request('en', '/api/v1/push_token', { method: 'DELETE', body: JSON.stringify({ token }) }, false);
+}
+
 /** Forgets the account on this phone. The next request starts a new anonymous install. */
 export async function signOut(): Promise<void> {
   await AsyncStorage.removeItem(TOKEN_KEY);

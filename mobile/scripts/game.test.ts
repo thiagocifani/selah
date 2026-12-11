@@ -93,3 +93,35 @@ test('trial lasts 7 days, can start only once, then needs a subscription', () =>
   assert.equal(accessStatus(paid, t0 + 9 * day), 'subscribed');
   assert.equal(accessStatus(paid, t0 + 39 * day), 'expired');
 });
+
+// ---- Evening reminders ----
+
+test('reminders: one per evening for a week, with the streak at stake', async () => {
+  const { planReminders, REMINDER_HOUR, initialProgress } = await import('../src/lib/game.ts');
+  const progress = { ...initialProgress, currentStreak: 5, lastReadOn: '2026-12-10', streakFreezes: 0 };
+  const plan = planReminders(progress, new Date(2026, 11, 11, 9, 0));
+  assert.equal(plan.length, 7);
+  assert.deepEqual(plan.map((r) => new Date(r.at).getHours()), Array(7).fill(REMINDER_HOUR));
+  assert.equal(new Date(plan[0].at).getDate(), 11);
+  // Today the streak can still be kept; from tomorrow on it is already lost.
+  assert.deepEqual(plan.map((r) => r.streak), [5, 0, 0, 0, 0, 0, 0]);
+});
+
+test('reminders: none today after reading, or once the evening has passed', async () => {
+  const { planReminders, initialProgress } = await import('../src/lib/game.ts');
+  const read = { ...initialProgress, currentStreak: 5, lastReadOn: '2026-12-11' };
+  const afterReading = planReminders(read, new Date(2026, 11, 11, 9, 0));
+  assert.equal(new Date(afterReading[0].at).getDate(), 12);
+  assert.equal(afterReading[0].streak, 5);
+  assert.equal(afterReading.length, 6);
+
+  const late = planReminders({ ...initialProgress }, new Date(2026, 11, 11, 21, 30));
+  assert.equal(new Date(late[0].at).getDate(), 12);
+  assert.equal(late[0].streak, 0);
+});
+
+test('reminders: a freeze keeps the streak at stake for one more day', async () => {
+  const { planReminders, initialProgress } = await import('../src/lib/game.ts');
+  const progress = { ...initialProgress, currentStreak: 5, lastReadOn: '2026-12-10', streakFreezes: 1 };
+  assert.deepEqual(planReminders(progress, new Date(2026, 11, 11, 9, 0)).map((r) => r.streak).slice(0, 3), [5, 5, 0]);
+});

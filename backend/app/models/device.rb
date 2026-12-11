@@ -21,6 +21,7 @@ class Device < ApplicationRecord
   has_many :sent_messages, class_name: "Message", foreign_key: :sender_id, inverse_of: :sender, dependent: :delete_all
   has_many :received_messages, class_name: "Message", foreign_key: :recipient_id, inverse_of: :recipient, dependent: :delete_all
   has_many :blocks, dependent: :delete_all
+  has_many :push_tokens, dependent: :delete_all
 
   # The name shown next to this device's comments. Optional until the first comment.
   # The unique handle friends use to send this person a verse. Optional until they want to send or receive.

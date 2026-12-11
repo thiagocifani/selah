@@ -6,6 +6,9 @@ require_relative "support/fake_anthropic"
 # Tests must never reach the real Claude API: any client that is not injected blows up.
 StudyGenerator.client_builder = ->(_api_key) { raise "Real Claude API calls are not allowed in tests" }
 
+# Nor Expo's push service.
+PushSender.transport = ->(_messages) { raise "Real push notifications are not allowed in tests" }
+
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)

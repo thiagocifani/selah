@@ -4,7 +4,7 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial (RevenueCat), deep studies. PT / ES / EN. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, notifications (evening streak reminder, verse received), 7-day trial (RevenueCat), deep studies. PT / ES / EN. |
 | `backend/` | Rails 8.1 API + landing page and privacy policy (`/pt`, `/es`, `/en`) + the PWA at `/app` + moderation at `/admin`. Deploys to Heroku. See `backend/README.md`. |
 | `store/` | Images for the store listings: screenshots, banners and icons. Not part of any build (`.easignore`). |
 
@@ -70,6 +70,11 @@ The code for everything below is in place; each item needs an account or a decis
 - **The web app sells nothing.** In the PWA the paywall is the demo: it unlocks the three bundled studies on
   that browser, and the server still refuses the rest. Selling on the web would need RevenueCat Web Billing.
 
+- **Notifications.** The evening reminder (20:00 on days with no reading yet, planned a week ahead by the phone
+  itself) works in any build once the reader turns notifications on in Journey. The push sent when a friend
+  sends a verse goes through Expo's push service and needs push credentials in EAS: an FCM service account key
+  and `google-services.json` for Android (Firebase project), and an APNs key for iPhone (`eas credentials`).
+  Without them the app still works; that one notification simply does not arrive.
 - **App Store screenshots** in `store/` are rendered from the web build (see below). Replace them with captures
   from a real iPhone build before submitting; Apple expects screenshots of the app as it runs on the device.
 

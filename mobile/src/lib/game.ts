@@ -209,3 +209,33 @@ export function dailyOrder<T>(items: readonly T[], day: string): T[] {
   }
   return out;
 }
+
+// ---- When to remind the reader to come back ----
+
+/** Reminders go out in the evening, while there is still time to read. */
+export const REMINDER_HOUR = 20;
+const DAYS_AHEAD = 7;
+
+export type Reminder = {
+  /** When to show it (ms since epoch). */
+  at: number;
+  /** The streak that would be lost by not reading that day; 0 when there is none to lose. */
+  streak: number;
+};
+
+/**
+ * One reminder per evening for the coming week, skipping today when the reader has already
+ * read or the evening has passed. Opening the app plans the week again, so someone who stops
+ * opening it stops hearing from it after seven days.
+ */
+export function planReminders(progress: Progress, now: Date): Reminder[] {
+  const plan: Reminder[] = [];
+  for (let offset = 0; offset < DAYS_AHEAD; offset += 1) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, REMINDER_HOUR, 0, 0, 0);
+    if (at.getTime() <= now.getTime()) continue;
+    const day = dayKey(at);
+    if (progress.lastReadOn === day) continue;
+    plan.push({ at: at.getTime(), streak: effectiveStreak(progress, day) });
+  }
+  return plan;
+}

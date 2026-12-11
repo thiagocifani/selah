@@ -15,6 +15,8 @@ Rails.application.routes.draw do
       delete "account", to: "accounts#destroy"
       post "session", to: "sessions#create"
       put "sync", to: "sync#update"
+      put "push_token", to: "push_tokens#update"
+      delete "push_token", to: "push_tokens#destroy"
 
       # Community: likes and public comments on a verse.
       get "social", to: "social#index"

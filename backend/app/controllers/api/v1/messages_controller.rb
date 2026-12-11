@@ -43,7 +43,10 @@ module Api
         end
 
         # A blocked sender gets the same answer as anyone else, so a block is never revealed.
-        message.save! unless recipient.blocked?(current_device)
+        unless recipient.blocked?(current_device)
+          message.save!
+          NotifyMessageJob.perform_later(message)
+        end
         render json: { sent: true }, status: :created
       end
 

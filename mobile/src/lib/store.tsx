@@ -8,7 +8,8 @@ import { type Locale, pickLocale, type TKey, translate } from '@/i18n';
 import { adoptAccount, type AccountSnapshot, toSyncPayload } from './account';
 import * as api from './api';
 import { type Entitlement, initialEntitlement, isPremium, withServerEntitlement } from './entitlement';
-import { dayKey, initialProgress, type Progress, type ReadEvents, recordRead } from './game';
+import { dayKey, initialProgress, planReminders, type Progress, type ReadEvents, recordRead } from './game';
+import * as notifications from './notifications';
 import { purchases } from './purchases';
 
 const STORAGE_KEY = 'selah.state.v1';
@@ -30,6 +31,8 @@ export type AppState = {
   emailVerified: boolean;
   /** True while something changed here that the account has not received yet. */
   unsynced: boolean;
+  /** The reader turned notifications on for this phone (evening reminder, verses from friends). */
+  notifications: boolean;
   entitlement: Entitlement;
 };
 
@@ -47,6 +50,10 @@ type Actions = {
   startTrial(): Promise<boolean>;
   subscribe(): Promise<boolean>;
   restore(): Promise<boolean>;
+  /** Registers this phone for pushes again; on launch, when notifications are on. */
+  registerPush(): Promise<void>;
+  /** Turns notifications on or off for this phone. Resolves false when the phone refused permission. */
+  setNotifications(on: boolean): Promise<boolean>;
   /** Asks the store what this buyer owns; on launch and after the account on this phone changes. */
   refreshPurchases(): Promise<void>;
   /** Gives this install an email and password and uploads what it holds. */
@@ -82,6 +89,7 @@ function defaults(): AppState {
     email: null,
     emailVerified: false,
     unsynced: false,
+    notifications: false,
     entitlement: initialEntitlement,
   };
 }
@@ -143,7 +151,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       return isPremium(entitlement, Date.now());
     };
+    // Points pushes for this phone at the account it is signed in to. Quietly does nothing offline.
+    const registerPush = async () => {
+      if (!latest.current.notifications || !api.apiConfigured) return;
+      try {
+        const token = await notifications.pushToken();
+        if (token) await api.registerPushToken(token, latest.current.locale);
+      } catch {
+        // The next launch tries again.
+      }
+    };
+    const unregisterPush = async () => {
+      try {
+        const token = await notifications.pushToken();
+        if (token) await api.unregisterPushToken(token);
+      } catch {
+        // The server forgets the phone anyway the first time a push to it bounces.
+      }
+    };
     return {
+      registerPush,
+      setNotifications: async (on) => {
+        if (on) {
+          const s = latest.current;
+          const granted = await notifications.requestPermission({
+            reminders: translate(s.locale, 'notif_channel_reminders'),
+            messages: translate(s.locale, 'notif_channel_messages'),
+          });
+          if (!granted) return false;
+          store({ ...latest.current, notifications: true });
+          registerPush();
+        } else {
+          store({ ...latest.current, notifications: false });
+          await notifications.cancelReminders();
+          unregisterPush();
+        }
+        return true;
+      },
       setLocale: (locale) => commit({ ...latest.current, locale }),
       setDailyGoal: (dailyGoal) => commit({ ...latest.current, dailyGoal }),
       setDisplayName: (displayName) => commit({ ...latest.current, displayName }),
@@ -193,14 +237,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } catch {
           adopt(result.account);
         }
+        registerPush();
         // The store now answers for the account, which may already be subscribed.
         if (!purchases.isDemo) setEntitlement(await purchases.refresh(latest.current.entitlement));
         return result;
       },
       signOut: async () => {
         if (latest.current.unsynced) await sync();
+        // Verses sent to the account stop buzzing this phone; its own reminders carry on.
+        await unregisterPush();
         await api.signOut();
-        store({ ...defaults(), locale: latest.current.locale });
+        store({ ...defaults(), locale: latest.current.locale, notifications: latest.current.notifications });
         setNow(Date.now());
       },
       deleteAccount: async () => {
@@ -209,7 +256,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } catch {
           return false;
         }
-        store({ ...defaults(), locale: latest.current.locale });
+        store({ ...defaults(), locale: latest.current.locale, notifications: latest.current.notifications });
         setNow(Date.now());
         return true;
       },
@@ -243,6 +290,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setHydrated(true);
         actions.sync();
         if (!purchases.isDemo) actions.refreshPurchases();
+        actions.registerPush();
       });
     return () => {
       cancelled = true;
@@ -264,6 +312,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       sub.remove();
     };
   }, [actions]);
+
+  // Plans the coming week's evening reminders again whenever what they say could change.
+  const { notifications: notify, locale, progress } = state;
+  useEffect(() => {
+    if (!hydrated || !notify) return;
+    const plan = planReminders(progress, new Date()).map(({ at, streak }) => ({
+      at,
+      title: streak > 0 ? translate(locale, 'reminder_streak_title', { n: streak }) : translate(locale, 'reminder_title'),
+      body: translate(locale, streak > 0 ? 'reminder_streak_body' : 'reminder_body'),
+    }));
+    notifications.scheduleReminders(plan).catch(() => {});
+  }, [hydrated, notify, locale, progress]);
 
   const store = useMemo<Store>(
     () => ({
