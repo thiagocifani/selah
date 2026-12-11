@@ -65,8 +65,8 @@ The code for everything below is in place; each item needs an account or a decis
   the paywall links Apple's standard licence agreement on iPhone.
 - **Native builds.** An Android test APK was built with EAS (`preview` profile). Adding RevenueCat brought a new
   native module, so build again after the changes are committed: `npx eas-cli@latest build -p android --profile
-  preview`. iPhone needs an Apple Developer membership. The bundle id `com.selahbible.app` is a placeholder
-  until the first store submission.
+  preview`. iPhone needs an Apple Developer membership. The bundle id and Android package are `com.thiagocifani.selah`
+  (`com.selahbible.app` was already taken at Apple); they cannot change after the first store submission.
 - **The web app sells nothing.** In the PWA the paywall is the demo: it unlocks the three bundled studies on
   that browser, and the server still refuses the rest. Selling on the web would need RevenueCat Web Billing.
 
