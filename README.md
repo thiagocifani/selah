@@ -90,6 +90,7 @@ Everything is in Portuguese, Spanish and English (`pt`, `es`, `en`).
 | --- | --- | --- |
 | `store/screenshots/ios-6.9/<locale>/` | 1320 × 2868 | App Store, iPhone 6.9" (the only size required; the app does not declare iPad support) |
 | `store/screenshots/android/<locale>/` | 1080 × 2160 | Google Play, phone |
+| `store/listing/<locale>.md` | text | Name, subtitle, short description, promotional text, keywords and description, each within its store's length limit |
 | `store/icons/app-store-1024.png` | 1024 × 1024, no transparency | App Store Connect app icon |
 | `store/icons/google-play-512.png` | 512 × 512 | Google Play listing icon |
 | `store/banners/google-play-feature-1024x500-<locale>.png` | 1024 × 500 | Google Play feature graphic |
