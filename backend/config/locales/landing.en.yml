@@ -8,18 +8,14 @@ en:
     hero:
       title: Your next scroll could be Scripture.
       body: One verse per swipe. Two minutes a day. A streak that makes tomorrow easier than today.
-    phone:
-      verses:
-      - text: Thy word is a lamp unto my feet, and a light unto my path.
-        reference: Psalms 119:105
-      - text: The Lord is my shepherd; I shall not want.
-        reference: Psalms 23:1
-      - text: Come unto me, all ye that labour and are heavy laden, and I will give you rest.
-        reference: Matthew 11:28
-      tabs:
-      - Today
-      - Bible
-      - Journey
+    screens:
+      heading: See it before you open it
+      alt: Selah on a phone
+      captions:
+      - One verse at a time
+      - A verse for how you feel
+      - Understand what you read
+      - A streak worth keeping
     features:
       heading: Built to become a habit
       scroll:

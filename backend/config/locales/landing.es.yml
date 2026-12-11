@@ -8,18 +8,14 @@ es:
     hero:
       title: Tu próximo scroll puede ser la Palabra.
       body: Un versículo por deslizamiento. Dos minutos al día. Una racha que hace mañana más fácil que hoy.
-    phone:
-      verses:
-      - text: Lámpara es á mis pies tu palabra, y lumbrera á mi camino.
-        reference: Salmos 119:105
-      - text: Jehová es mi pastor; nada me faltará.
-        reference: Salmos 23:1
-      - text: Venid á mí todos los que estáis trabajados y cargados, que yo os haré descansar.
-        reference: Mateo 11:28
-      tabs:
-      - Hoy
-      - Biblia
-      - Camino
+    screens:
+      heading: Míralo antes de abrirlo
+      alt: Selah en un teléfono
+      captions:
+      - Un versículo a la vez
+      - Un versículo para lo que sientes
+      - Entiende lo que lees
+      - Una racha que vale la pena
     features:
       heading: Hecho para volverse hábito
       scroll:

@@ -8,18 +8,14 @@ pt:
     hero:
       title: Sua próxima rolagem pode ser a Palavra.
       body: Um versículo por deslize. Dois minutos por dia. Uma sequência que torna amanhã mais fácil do que hoje.
-    phone:
-      verses:
-      - text: Tua palavra é lâmpada para meus pés e luz para meu caminho.
-        reference: Salmos 119:105
-      - text: O SENHOR é meu pastor, nada me faltará.
-        reference: Salmos 23:1
-      - text: Vinde a mim todos vós que estais cansados e sobrecarregados, e eu vos farei descansar.
-        reference: Mateus 11:28
-      tabs:
-      - Hoje
-      - Bíblia
-      - Jornada
+    screens:
+      heading: Veja antes de abrir
+      alt: O Selah em um telefone
+      captions:
+      - Um versículo de cada vez
+      - Um versículo para o que você sente
+      - Entenda o que você lê
+      - Uma sequência que vale a pena
     features:
       heading: Feito para virar hábito
       scroll:

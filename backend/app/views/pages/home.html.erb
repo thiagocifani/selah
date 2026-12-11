@@ -1,7 +1,7 @@
 <% content_for :title, t("landing.title") %>
 <% content_for :head do %>
   <meta name="description" content="<%= t("landing.description") %>">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fdf8f4">
   <meta name="color-scheme" content="light">
   <% PagesController::LOCALES.each do |code| %>
     <link rel="alternate" hreflang="<%= code %>" href="<%= localized_home_url(locale: code) %>">
@@ -28,6 +28,13 @@
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
     shelf: '<path d="M5 4h4v16H5zM10 4h4v16h-4zM15.3 5.2l3.5-.8 3 14.6-3.5.8z"/>'
+  }
+  # Real screens of the app, in the page's language. The version in the address changes when a
+  # file does, because everything under public/ is cached for a year.
+  shots = %w[feed mood study journey]
+  shot = ->(name) {
+    file = Rails.public_path.join("landing", I18n.locale.to_s, "#{name}.jpg")
+    "/landing/#{I18n.locale}/#{name}.jpg?v=#{file.exist? ? file.mtime.to_i : 0}"
   }
   features = { scroll: :up, streak: :flame, freeze: :snow, study: :book, community: :comment, bible: :shelf }
   mark = '<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#141416"/><path d="M248 200C216 172 168 164 122 178V338C168 326 216 332 248 358Z" fill="#FAF8F3"/><path d="M264 200C296 172 344 164 390 178V338C344 326 296 332 264 358Z" fill="#FAF8F3"/><circle cx="256" cy="128" r="26" fill="#D9A441"/></svg>'.html_safe
@@ -60,31 +67,14 @@
       </div>
     </div>
 
-    <div class="stage rise" style="--i:2" aria-hidden="true">
+    <div class="stage rise" style="--i:2">
       <div class="phone">
-        <div class="screen">
+        <div class="screen" role="img" aria-label="<%= t("landing.screens.alt") %>">
+          <% shots.each_with_index do |name, index| %>
+            <img class="p-shot<%= " is-on" if index.zero? %>" src="<%= shot.(name) %>" alt="" width="600" height="1304"
+                 <%= index.zero? ? 'fetchpriority="high"'.html_safe : 'loading="lazy"'.html_safe %> decoding="async">
+          <% end %>
           <div class="island"></div>
-          <div class="p-top">
-            <span class="p-stat p-flame"><%= svg.(ico[:flame]) %>12</span>
-            <span class="p-stat"><i class="p-track"><b></b></i>3/5</span>
-            <span class="p-icons"><%= svg.(ico[:heart]) %><%= svg.(ico[:inbox]) %><%= svg.(ico[:bookmark]) %></span>
-          </div>
-          <div class="p-verses">
-            <% t("landing.phone.verses").each_with_index do |verse, index| %>
-              <figure class="p-verse<%= " is-on" if index.zero? %>">
-                <blockquote><%= verse[:text] %></blockquote>
-                <figcaption><%= verse[:reference] %></figcaption>
-              </figure>
-            <% end %>
-          </div>
-          <div class="p-rail">
-            <%= svg.(ico[:heart]) %><%= svg.(ico[:comment]) %><%= svg.(ico[:plane]) %><%= svg.(ico[:camera]) %><%= svg.(ico[:share]) %>
-          </div>
-          <div class="p-tabs">
-            <% [ :sun, :book, :bars ].zip(t("landing.phone.tabs")).each_with_index do |(name, label), index| %>
-              <span class="<%= "is-on" if index.zero? %>"><%= svg.(ico[name]) %><%= label %></span>
-            <% end %>
-          </div>
         </div>
       </div>
     </div>
@@ -105,6 +95,18 @@
           <h3><%= t("landing.features.#{key}.title") %></h3>
           <p><%= t("landing.features.#{key}.body") %></p>
         </article>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="reveal"><%= t("landing.screens.heading") %></h2>
+    <div class="shots">
+      <% shots.zip(t("landing.screens.captions")).each_with_index do |(name, caption), index| %>
+        <figure class="shot reveal" style="--i:<%= index %>">
+          <img src="<%= shot.(name) %>" alt="" width="600" height="1304" loading="lazy" decoding="async">
+          <figcaption><%= caption %></figcaption>
+        </figure>
       <% end %>
     </div>
   </section>
@@ -165,8 +167,8 @@
       blocks.forEach((block) => block.classList.add("in"));
     }
 
-    // The phone turns to the next verse every few seconds, the way the feed does.
-    const verses = [...document.querySelectorAll(".p-verse")];
+    // The phone moves on to the next screen every few seconds.
+    const verses = [...document.querySelectorAll(".p-shot")];
     if (verses.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       let current = 0;
       setInterval(() => {
