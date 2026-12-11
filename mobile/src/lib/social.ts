@@ -44,11 +44,20 @@ export function useSocial(): Counts {
 }
 
 /** Loads the counts for these verses. Failing is silent: the feed still works without them. */
+/** Forgets every like and count: they belong to the account that was in use. */
+export function resetSocial() {
+  unread = 0;
+  set({});
+}
+
 export async function loadSocial(ids: string[], locale: Locale): Promise<void> {
   try {
-    const loaded = await fetchSocial(ids, locale);
-    unread = loaded.unread_messages;
-    set({ ...counts, ...loaded.verses });
+    // The server answers for at most 100 verses a request.
+    for (let i = 0; i < ids.length; i += 100) {
+      const loaded = await fetchSocial(ids.slice(i, i + 100), locale);
+      unread = loaded.unread_messages;
+      set({ ...counts, ...loaded.verses });
+    }
   } catch {
     // Offline or server down: keep what we have.
   }

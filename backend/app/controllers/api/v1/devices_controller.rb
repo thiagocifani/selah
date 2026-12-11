@@ -22,18 +22,7 @@ module Api
 
       # GET /api/v1/me
       def show
-        render json: {
-          device: {
-            public_id: current_device.public_id,
-            display_name: current_device.display_name,
-            username: current_device.username,
-            locale: current_device.locale,
-            platform: current_device.platform,
-            created_at: current_device.created_at.iso8601
-          },
-          progress: current_device.progress!,
-          entitlement: entitlement_json(current_device)
-        }
+        render json: account_json(current_device)
       end
 
       # PATCH /api/v1/me  { display_name } and/or { username }

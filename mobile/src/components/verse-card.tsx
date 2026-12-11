@@ -21,7 +21,6 @@ type Props = {
   /** False when there is no server: likes, comments and sending are hidden. */
   community: boolean;
   labels: {
-    share: string;
     more: string;
     like: string;
     unlike: string;
@@ -29,7 +28,6 @@ type Props = {
     send: string;
     snapshot: string;
   };
-  onShare: (verse: Verse) => void;
   /** Opens the verse menu: study, comments, send, image, save, share. */
   onMenu: (id: string) => void;
   onLike: (verse: Verse) => void;
@@ -53,7 +51,6 @@ export const VerseCard = memo(function VerseCard({
   social,
   community,
   labels,
-  onShare,
   onMenu,
   onLike,
   onComments,
@@ -106,9 +103,6 @@ export const VerseCard = memo(function VerseCard({
           )}
           <RailButton label={labels.snapshot} onPress={() => onSnapshot(verse.id)}>
             <Icon name="camera" size={ICON} color={Colors.text} />
-          </RailButton>
-          <RailButton label={labels.share} onPress={() => onShare(verse)}>
-            <Icon name="share" size={ICON} color={Colors.text} />
           </RailButton>
           <RailButton label={labels.more} onPress={() => onMenu(verse.id)}>
             <Icon name="more" size={ICON} color={Colors.text} />

@@ -56,21 +56,26 @@ export default function MoodScreen() {
         </View>
 
         {verse && pick && (
-          <Animated.View key={`${pick.mood}-${verse.id}`} entering={ENTER} style={styles.result}>
-            <Pressable
-              style={styles.verse}
-              accessibilityRole="button"
-              accessibilityHint={t('mood_open')}
-              onPress={() => router.push({ pathname: '/verse/[id]', params: { id: verse.id } })}>
-              <Text style={styles.text}>{verse.text[state.locale]}</Text>
-              <Text style={styles.reference}>{verse.ref[state.locale]}</Text>
-            </Pressable>
+          <View style={styles.result}>
+            {/* Only the verse is keyed, so the button stays put while a new verse arrives. */}
+            <Animated.View key={`${pick.mood}-${verse.id}`} entering={ENTER}>
+              <Pressable
+                style={styles.verse}
+                accessibilityRole="button"
+                accessibilityHint={t('mood_open')}
+                onPress={() => router.push({ pathname: '/verse/[id]', params: { id: verse.id } })}>
+                <Text style={[styles.text, verse.text[state.locale].length > 170 && styles.textLong]}>
+                  {verse.text[state.locale]}
+                </Text>
+                <Text style={styles.reference}>{verse.ref[state.locale]}</Text>
+              </Pressable>
+            </Animated.View>
             <PrimaryButton
               label={t('mood_another')}
               onPress={() => setPick({ mood: pick.mood, index: pick.index + 1 })}
             />
             <Text style={styles.hint}>{t('mood_open')}</Text>
-          </Animated.View>
+          </View>
         )}
       </View>
     </ScrollView>
@@ -104,6 +109,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: Colors.text,
   },
+  textLong: { fontSize: 21, lineHeight: 30, letterSpacing: -0.1 },
   reference: {
     fontFamily: Fonts.sans,
     fontSize: 13,

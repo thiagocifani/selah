@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n';
 
+import moodRaw from './mood-verses.json';
 import raw from './verses.json';
 
 export type Verse = {
@@ -11,8 +12,14 @@ export type Verse = {
   ref: Record<Locale, string>;
 };
 
+/** The daily feed. */
 export const VERSES = raw as Verse[];
 
+/** Every verse the app carries text for: the feed plus the ones only the mood lists use. */
+export const ALL_VERSES = [...VERSES, ...(moodRaw as Verse[])];
+
+const byId = new Map(ALL_VERSES.map((v) => [v.id, v]));
+
 export function findVerse(id: string): Verse | undefined {
-  return VERSES.find((v) => v.id === id);
+  return byId.get(id);
 }

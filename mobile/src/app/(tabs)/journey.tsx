@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { BottomTabInset, Colors, Fonts, Gradients, MaxContentWidth, Ring, RingAccent, Spacing } from '@/constants/theme';
 import { LOCALE_NAMES, LOCALES, TRANSLATION_NAMES, type TKey } from '@/i18n';
+import { apiConfigured } from '@/lib/api';
 import { accessStatus, trialDaysLeft } from '@/lib/entitlement';
 import {
   ACHIEVEMENTS,
@@ -115,6 +116,20 @@ export default function JourneyScreen() {
             </Text>
           </PressableScale>
         </View>
+
+        {apiConfigured && (
+          <>
+            <Text style={styles.sectionTitle}>{t('account')}</Text>
+            <View style={[styles.card, styles.premium]}>
+              <Text style={styles.body}>
+                {state.email ? t('account_card_in', { email: state.email }) : t('account_card_out_body')}
+              </Text>
+              <PressableScale style={styles.premiumButton} onPress={() => router.push('/account')}>
+                <Text style={styles.premiumButtonLabel}>{state.email ? t('account_manage') : t('account_open')}</Text>
+              </PressableScale>
+            </View>
+          </>
+        )}
 
         <Text style={styles.sectionTitle}>{t('daily_goal')}</Text>
         <View style={styles.segments}>

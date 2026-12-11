@@ -18,7 +18,7 @@ class ProgressRequestTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal({
       "current_streak" => 4, "longest_streak" => 7, "xp" => 130, "verses_read" => 40,
-      "last_read_on" => "2026-12-11", "daily_goal" => 10, "streak_freezes" => 0,
+      "last_read_on" => "2026-12-11", "daily_goal" => 10, "streak_freezes" => 0, "goals_met" => 0,
       "days" => { "2026-12-09" => 5, "2026-12-10" => 8, "2026-12-11" => 6 }
     }, json["progress"].except("updated_at"))
     assert_equal 130, @device.progress.reload.xp

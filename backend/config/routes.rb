@@ -8,6 +8,12 @@ Rails.application.routes.draw do
       get "me", to: "devices#show"
       patch "me", to: "devices#update"
 
+      # Accounts: an email and password on top of the install, so it can move to another phone.
+      post "account", to: "accounts#create"
+      delete "account", to: "accounts#destroy"
+      post "session", to: "sessions#create"
+      put "sync", to: "sync#update"
+
       # Community: likes and public comments on a verse.
       get "social", to: "social#index"
       scope "verses/:book/:chapter/:verse", constraints: { book: /\d+/, chapter: /\d+/, verse: /\d+/ } do

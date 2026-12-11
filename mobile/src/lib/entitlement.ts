@@ -51,3 +51,27 @@ export function extendSubscription(e: Entitlement, now: number, days: number): E
   const base = Math.max(now, e.premiumUntil ? Date.parse(e.premiumUntil) : 0);
   return { ...e, premiumUntil: new Date(base + days * DAY_MS).toISOString() };
 }
+
+/**
+ * This phone's access after hearing from the account. The trial belongs to the account, so the
+ * earliest start wins and signing in on a new phone never begins a second trial. A paid period
+ * (anything running past the trial) is kept, whichever side knows about it.
+ */
+export function withServerEntitlement(
+  local: Entitlement,
+  server: { trial_started_at: string | null; premium_until: string | null },
+): Entitlement {
+  const starts = [local.trialStartedAt, server.trial_started_at].filter((s): s is string => s !== null).map(Date.parse);
+  const untils = [server.premium_until, local.premiumUntil].filter((s): s is string => s !== null).map(Date.parse);
+  if (starts.length === 0) {
+    return { trialStartedAt: null, premiumUntil: untils.length ? new Date(Math.max(...untils)).toISOString() : null };
+  }
+  const start = Math.min(...starts);
+  // A local end date that is only the end of this phone's own (later) trial does not count as paid.
+  const localTrialEnd = trialEndsAt(local);
+  const paid = untils.filter((until) => localTrialEnd === null || until > localTrialEnd);
+  return {
+    trialStartedAt: new Date(start).toISOString(),
+    premiumUntil: new Date(Math.max(start + TRIAL_DAYS * DAY_MS, ...paid)).toISOString(),
+  };
+}

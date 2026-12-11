@@ -1,6 +1,10 @@
 class Progress < ApplicationRecord
   MAX_DAYS = 5000
-  COUNTERS = %w[current_streak longest_streak xp verses_read daily_goal streak_freezes].freeze
+  COUNTERS = %w[current_streak longest_streak xp verses_read daily_goal streak_freezes goals_met].freeze
+  MAX_SAVED = 2000
+  MAX_CHAPTERS = 1189
+  VERSE_ID = /\A\d{1,2}-\d{1,3}-\d{1,3}\z/
+  CHAPTER_ID = /\A\d{1,2}-\d{1,3}\z/
 
   class InvalidState < StandardError; end
 
@@ -24,6 +28,7 @@ class Progress < ApplicationRecord
 
     self.xp = [ xp, incoming[:xp] ].compact.max
     self.verses_read = [ verses_read, incoming[:verses_read] ].compact.max
+    self.goals_met = [ goals_met, incoming[:goals_met] ].compact.max
     self.days = days.merge(incoming[:days] || {}) { |_day, mine, theirs| [ mine.to_i, theirs ].max }
     self.daily_goal = incoming[:daily_goal] if incoming[:daily_goal]
 
@@ -32,6 +37,27 @@ class Progress < ApplicationRecord
     self.longest_streak = [ longest_streak, incoming[:longest_streak], current_streak ].compact.max
     save!
     self
+  end
+
+  # Saved verses and chapters read. Chapters only ever grow. Saved verses are a list the reader
+  # edits, so the phone's list replaces ours, except when a phone has just signed in to an
+  # existing account (union: true) and must not wipe what the account already holds.
+  def merge_lists!(saved:, chapters:, union: false)
+    unless saved.nil?
+      mine = self.class.id_list!("saved", saved, VERSE_ID, MAX_SAVED)
+      self.saved = union ? (self.saved | mine).first(MAX_SAVED) : mine
+    end
+    unless chapters.nil?
+      self.chapters = (self.chapters | self.class.id_list!("chapters", chapters, CHAPTER_ID, MAX_CHAPTERS)).first(MAX_CHAPTERS)
+    end
+    save!
+    self
+  end
+
+  def self.id_list!(name, list, format, max)
+    raise InvalidState, "#{name} must be a list of ids" unless list.is_a?(Array) && list.all? { |id| id.is_a?(String) && id.match?(format) }
+    raise InvalidState, "#{name} has too many entries" if list.size > max
+    list.uniq
   end
 
   def self.normalize(raw)
@@ -81,6 +107,7 @@ class Progress < ApplicationRecord
       last_read_on: last_read_on&.iso8601,
       daily_goal: daily_goal,
       streak_freezes: streak_freezes,
+      goals_met: goals_met,
       days: days,
       updated_at: updated_at&.iso8601
     }

@@ -8,9 +8,14 @@
     "scheme": "selah",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "bundleIdentifier": "com.selahbible.app",
+      "icon": "./assets/images/icon.png",
+      "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Selah saves the verse image you share to your photo library when you choose Save Image."
+      }
     },
     "android": {
+      "package": "com.selahbible.app",
       "adaptiveIcon": {
         "backgroundColor": "#141416",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

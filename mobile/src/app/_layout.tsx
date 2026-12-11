@@ -36,6 +36,7 @@ export default function RootLayout() {
             <Stack.Screen name="library" options={{ presentation: 'modal' }} />
             <Stack.Screen name="inbox" options={{ presentation: 'modal' }} />
             <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="account" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>
       </StoreProvider>

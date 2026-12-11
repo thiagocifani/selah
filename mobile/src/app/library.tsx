@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { SheetHeader } from '@/components/sheet-header';
 import { Colors, Fonts, MaxContentWidth, Ring, Spacing } from '@/constants/theme';
-import { VERSES } from '@/data/verses';
+import { ALL_VERSES } from '@/data/verses';
 import { apiConfigured } from '@/lib/api';
 import { loadSocial, useSocial } from '@/lib/social';
 import { useStore } from '@/lib/store';
@@ -25,11 +25,11 @@ export default function LibraryScreen() {
 
   useEffect(() => {
     // Opened directly (a deep link), the feed has not loaded the likes yet.
-    if (apiConfigured) loadSocial(VERSES.map((v) => v.id), locale);
+    if (apiConfigured) loadSocial(ALL_VERSES.map((v) => v.id), locale);
   }, [locale]);
 
   const verses =
-    shelf === 'liked' ? VERSES.filter((v) => social[v.id]?.liked) : VERSES.filter((v) => state.saved.includes(v.id));
+    shelf === 'liked' ? ALL_VERSES.filter((v) => social[v.id]?.liked) : ALL_VERSES.filter((v) => state.saved.includes(v.id));
   const shelves: Shelf[] = apiConfigured ? ['liked', 'saved'] : ['saved'];
 
   return (

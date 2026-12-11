@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   Platform,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -97,7 +96,6 @@ export default function FeedScreen() {
 
   const labels = useMemo(
     () => ({
-      share: t("share"),
       more: t("more"),
       like: t("like"),
       unlike: t("unlike"),
@@ -108,11 +106,6 @@ export default function FeedScreen() {
     [t],
   );
 
-  const onShare = (verse: Verse) => {
-    Share.share({
-      message: `“${verse.text[state.locale]}”\n— ${verse.ref[state.locale]}`,
-    }).catch(() => {});
-  };
   const onLike = (verse: Verse) => {
     if (Platform.OS !== "web") Haptics.selectionAsync();
     toggleLike(verse, state.locale);
@@ -161,7 +154,6 @@ export default function FeedScreen() {
                 onComments={onComments}
                 onSend={onSend}
                 onSnapshot={onSnapshot}
-                onShare={onShare}
                 onMenu={onMenu}
               />
             )

@@ -1,0 +1,84 @@
+// Run: node --test scripts/account.test.ts
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { type AccountSnapshot, adoptAccount, type Syncable, toSyncPayload } from '../src/lib/account.ts';
+import { accessStatus, initialEntitlement, withServerEntitlement } from '../src/lib/entitlement.ts';
+import { initialProgress } from '../src/lib/game.ts';
+
+const DAY = 86_400_000;
+const iso = (ms: number) => new Date(ms).toISOString();
+const T0 = Date.parse('2026-12-01T10:00:00.000Z');
+
+const phone: Syncable = {
+  dailyGoal: 5,
+  progress: { ...initialProgress, xp: 40, versesRead: 4, currentStreak: 1, longestStreak: 1, lastReadOn: '2026-12-11', days: { '2026-12-11': 4 }, readToday: ['43-3-16'] },
+  saved: ['19-23-1'],
+  chapters: ['19-23'],
+  displayName: null,
+  username: null,
+  email: null,
+  entitlement: initialEntitlement,
+};
+
+const account: AccountSnapshot = {
+  device: { display_name: 'Ana', username: 'ana', email: 'ana@example.com' },
+  progress: { xp: 900, verses_read: 80, current_streak: 30, longest_streak: 31, last_read_on: '2026-12-11', daily_goal: 20, streak_freezes: 2, goals_met: 12, days: { '2026-12-10': 20, '2026-12-11': 4 } },
+  saved: ['43-3-16', '19-23-1'],
+  chapters: ['43-3', '19-23'],
+  entitlement: { trial_started_at: null, premium_until: null },
+};
+
+test('the payload carries progress in the server\'s field names', () => {
+  const payload = toSyncPayload(phone);
+  assert.deepEqual(payload.progress, {
+    xp: 40, verses_read: 4, current_streak: 1, longest_streak: 1, last_read_on: '2026-12-11',
+    daily_goal: 5, streak_freezes: 1, goals_met: 0, days: { '2026-12-11': 4 },
+  });
+  assert.deepEqual([payload.saved, payload.chapters, payload.trial_started_at], [['19-23-1'], ['19-23'], null]);
+  assert.equal('merge' in payload, false);
+  assert.equal(toSyncPayload(phone, true).merge, true);
+  assert.equal('last_read_on' in toSyncPayload({ ...phone, progress: initialProgress }).progress, false);
+});
+
+test('a new phone takes the account whole', () => {
+  const next = adoptAccount(phone, account, initialEntitlement);
+  assert.deepEqual(
+    [next.progress.xp, next.progress.versesRead, next.progress.currentStreak, next.progress.longestStreak, next.progress.goalsMet, next.progress.streakFreezes],
+    [900, 80, 30, 31, 12, 2],
+  );
+  assert.deepEqual([next.dailyGoal, next.saved, next.chapters], [20, ['43-3-16', '19-23-1'], ['43-3', '19-23']]);
+  assert.deepEqual([next.displayName, next.username, next.email], ['Ana', 'ana', 'ana@example.com']);
+  // Same reading day: the verses already rewarded here today stay rewarded.
+  assert.deepEqual(next.progress.readToday, ['43-3-16']);
+});
+
+test('verses rewarded today are forgotten when the account last read on another day', () => {
+  const next = adoptAccount(phone, { ...account, progress: { ...account.progress, last_read_on: '2026-12-12' } }, initialEntitlement);
+  assert.deepEqual(next.progress.readToday, []);
+});
+
+test('the trial belongs to the account: a new phone does not get a second one', () => {
+  // The account began its trial 10 days ago; this phone started its own today.
+  const local = { trialStartedAt: iso(T0 + 10 * DAY), premiumUntil: iso(T0 + 17 * DAY) };
+  const merged = withServerEntitlement(local, { trial_started_at: iso(T0), premium_until: null });
+  assert.equal(merged.trialStartedAt, iso(T0));
+  assert.equal(merged.premiumUntil, iso(T0 + 7 * DAY));
+  assert.equal(accessStatus(merged, T0 + 10 * DAY), 'expired');
+});
+
+test('a trial still running on the account keeps running here', () => {
+  const merged = withServerEntitlement(initialEntitlement, { trial_started_at: iso(T0), premium_until: null });
+  assert.equal(accessStatus(merged, T0 + 3 * DAY), 'trial');
+});
+
+test('a paid period is kept, whichever side knows about it', () => {
+  const server = withServerEntitlement(initialEntitlement, { trial_started_at: iso(T0), premium_until: iso(T0 + 40 * DAY) });
+  assert.equal(accessStatus(server, T0 + 20 * DAY), 'subscribed');
+  const local = withServerEntitlement({ trialStartedAt: iso(T0), premiumUntil: iso(T0 + 37 * DAY) }, { trial_started_at: iso(T0), premium_until: null });
+  assert.equal(local.premiumUntil, iso(T0 + 37 * DAY));
+});
+
+test('no trial anywhere stays no trial', () => {
+  assert.deepEqual(withServerEntitlement(initialEntitlement, { trial_started_at: null, premium_until: null }), initialEntitlement);
+});

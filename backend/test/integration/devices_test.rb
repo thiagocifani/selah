@@ -37,8 +37,8 @@ class DevicesTest < ActionDispatch::IntegrationTest
     get "/api/v1/me", headers: auth(device)
 
     assert_response :ok
-    assert_equal %w[device entitlement progress], json.keys.sort
-    assert_equal({ "public_id" => device.public_id, "display_name" => nil, "username" => nil, "locale" => "es", "platform" => "ios",
+    assert_equal %w[chapters device entitlement progress saved], json.keys.sort
+    assert_equal({ "public_id" => device.public_id, "display_name" => nil, "username" => nil, "email" => nil, "locale" => "es", "platform" => "ios",
                    "created_at" => device.created_at.iso8601 }, json["device"])
     assert_equal true, json["entitlement"]["premium"]
     assert_equal device.premium_until.iso8601, json["entitlement"]["premium_until"]
@@ -46,7 +46,7 @@ class DevicesTest < ActionDispatch::IntegrationTest
     assert_equal 42, json["progress"]["xp"]
     assert_equal "2026-12-10", json["progress"]["last_read_on"]
     assert_equal({ "2026-12-10" => 5 }, json["progress"]["days"])
-    assert_equal %w[current_streak daily_goal days last_read_on longest_streak streak_freezes updated_at verses_read xp],
+    assert_equal %w[current_streak daily_goal days goals_met last_read_on longest_streak streak_freezes updated_at verses_read xp],
                  json["progress"].keys.sort
   end
 

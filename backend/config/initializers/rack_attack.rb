@@ -13,6 +13,23 @@ class Rack::Attack
     req.ip if req.post? && req.path == "/api/v1/devices"
   end
 
+  # Sign-in: slow down password guessing, by address and by the account being tried.
+  throttle("session/ip", limit: 20, period: 15.minutes) do |req|
+    req.ip if req.post? && req.path == "/api/v1/session"
+  end
+
+  throttle("session/email", limit: 8, period: 15.minutes) do |req|
+    if req.post? && req.path == "/api/v1/session"
+      email = (req.params["email"] || (JSON.parse(req.body.read)["email"] rescue nil)).to_s.strip.downcase.presence
+      req.body.rewind
+      email
+    end
+  end
+
+  throttle("account/ip", limit: 10, period: 1.hour) do |req|
+    req.ip if req.post? && req.path == "/api/v1/account"
+  end
+
   throttle("studies/ip", limit: 60, period: 1.minute) do |req|
     req.ip if req.get? && req.path.match?(STUDY_PATH)
   end

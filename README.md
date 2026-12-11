@@ -4,7 +4,7 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
 | `backend/` | Rails 8.1 API + landing page (`/pt`, `/es`, `/en`) + the PWA at `/app`. Deploys to Heroku. See `backend/README.md`. |
 
 ## Run it
@@ -51,10 +51,17 @@ cd backend && bin/rails test && bin/rubocop
   once on each database (done locally: 1,189 chapters in all three translations).
 - **Moderation is minimal.** Comments are public. A comment is hidden after 3 reports, people can block
   someone who sends them verses, and posting is rate limited; there is no admin screen or word filter yet.
-- **Accounts are per device.** A display name and `@username` belong to the install; there is no sign-in,
-  so they do not follow a person to a new phone.
-- **Native builds are untested.** Everything was checked as the web app. Verse images on iOS/Android use
-  `react-native-view-shot` and `expo-sharing`, which need a development build.
+- **Accounts have no password recovery or email check.** An account is an email and password (bcrypt)
+  on top of the anonymous install; signing in on another phone restores streak, XP, saved verses,
+  chapters read, likes, comments, messages, `@username` and the trial start. Recovering a forgotten
+  password needs an email provider, which is not set up. All phones of an account share one token, so
+  there is no "sign out everywhere". Deleting the account (in the app) removes everything it wrote.
+- **A privacy policy** is now needed before store submission: the server stores emails.
+- **Native builds are configured but not built.** `mobile/eas.json` has development, preview (Android
+  APK) and production profiles pointing at the production API, and `expo prebuild` works for both
+  platforms. Nothing has been compiled or run on a device: this needs `eas init` and `eas build` on an
+  Expo account (plus an Apple Developer membership for iPhone), or a machine with Xcode / the Android
+  SDK. The bundle id `com.selahbible.app` is a placeholder until the first store submission.
 
 ## Scripture text
 

@@ -17,6 +17,26 @@ module Api
         render json: { error: "unauthorized" }, status: :unauthorized unless @current_device
       end
 
+      # Everything an install needs to restore itself: who it is, progress, lists and access.
+      def account_json(device)
+        progress = device.progress!
+        {
+          device: {
+            public_id: device.public_id,
+            display_name: device.display_name,
+            username: device.username,
+            email: device.email,
+            locale: device.locale,
+            platform: device.platform,
+            created_at: device.created_at.iso8601
+          },
+          progress: progress,
+          saved: progress.saved,
+          chapters: progress.chapters,
+          entitlement: entitlement_json(device)
+        }
+      end
+
       def entitlement_json(device)
         {
           premium: device.premium?,

@@ -8,6 +8,8 @@ import type { Study } from '@/data/studies';
 import type { Verse } from '@/data/verses';
 import type { Locale } from '@/i18n';
 
+import type { AccountSnapshot, SyncPayload } from './account';
+
 // "same-origin" is what the PWA build uses: it is served by the Rails app itself.
 const RAW = process.env.EXPO_PUBLIC_API_URL;
 const BASE = RAW === 'same-origin' ? '' : RAW?.replace(/\/$/, '');
@@ -205,4 +207,74 @@ export async function markMessagesRead(locale: Locale): Promise<void> {
 export async function blockSender(messageId: number, locale: Locale): Promise<void> {
   const res = await request(locale, `/api/v1/messages/${messageId}/block`, { method: 'POST' });
   if (!res.ok && res.status !== 404) throw new Error(`block: ${res.status}`);
+}
+
+// ---- Account: an email and password, so progress can move to another phone ----
+
+export type AccountError = 'email_taken' | 'invalid_email' | 'weak_password' | 'invalid_credentials' | 'rate_limited' | 'offline';
+export type AccountResult = { ok: true; account: AccountSnapshot } | { ok: false; reason: AccountError };
+
+const ACCOUNT_ERRORS: AccountError[] = ['email_taken', 'invalid_email', 'weak_password', 'invalid_credentials', 'rate_limited'];
+
+async function accountFailure(res: Response): Promise<AccountResult> {
+  const body = (await res.json().catch(() => ({}))) as { error?: string };
+  const reason = ACCOUNT_ERRORS.find((known) => known === body.error);
+  return { ok: false, reason: reason ?? 'offline' };
+}
+
+/** Gives this install an email and password. */
+export async function createAccount(email: string, password: string, locale: Locale): Promise<AccountResult> {
+  try {
+    const res = await request(locale, '/api/v1/account', { method: 'POST', body: JSON.stringify({ email, password }) });
+    return res.ok ? { ok: true, account: (await res.json()) as AccountSnapshot } : accountFailure(res);
+  } catch {
+    return { ok: false, reason: 'offline' };
+  }
+}
+
+/** Signs in to an existing account. From here on this phone uses the account's token. */
+export async function signIn(email: string, password: string): Promise<AccountResult> {
+  if (BASE === undefined) return { ok: false, reason: 'offline' };
+  try {
+    const res = await fetch(`${BASE}/api/v1/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) return accountFailure(res);
+    const { token, ...account } = (await res.json()) as AccountSnapshot & { token: string; device: { public_id: string } };
+    const signedIn: Device = { token, public_id: account.device.public_id };
+    await AsyncStorage.setItem(TOKEN_KEY, JSON.stringify(signedIn));
+    pending = Promise.resolve(signedIn);
+    return { ok: true, account };
+  } catch {
+    return { ok: false, reason: 'offline' };
+  }
+}
+
+/** Forgets the account on this phone. The next request starts a new anonymous install. */
+export async function signOut(): Promise<void> {
+  await AsyncStorage.removeItem(TOKEN_KEY);
+  pending = null;
+}
+
+/** Deletes the account and everything it wrote on the server. Throws when it cannot. */
+export async function deleteAccount(locale: Locale): Promise<void> {
+  const res = await request(locale, '/api/v1/account', { method: 'DELETE' }, false);
+  if (!res.ok && res.status !== 401) throw new Error(`account: ${res.status}`);
+  await signOut();
+}
+
+/** The account as the server has it. Throws when it cannot be read. */
+export async function fetchAccount(locale: Locale): Promise<AccountSnapshot> {
+  const res = await request(locale, '/api/v1/me');
+  if (!res.ok) throw new Error(`me: ${res.status}`);
+  return (await res.json()) as AccountSnapshot;
+}
+
+/** Sends this phone's state and returns the account after the server merged it. Throws when it cannot. */
+export async function syncAccount(payload: SyncPayload, locale: Locale): Promise<AccountSnapshot> {
+  const res = await request(locale, '/api/v1/sync', { method: 'PUT', body: JSON.stringify(payload) });
+  if (!res.ok) throw new Error(`sync: ${res.status}`);
+  return (await res.json()) as AccountSnapshot;
 }

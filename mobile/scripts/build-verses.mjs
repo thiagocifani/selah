@@ -1,8 +1,10 @@
 // Builds src/data/verses.json: a curated feed of well-known verses in three
 // freely distributable translations: KJV (en), Bíblia Livre (pt, CC BY 3.0 BR)
 // and Reina-Valera 1909 (es).
-// Source: api.getbible.net. Run: node scripts/build-verses.mjs
+// Run: node scripts/build-verses.mjs
 import { writeFileSync } from 'node:fs';
+
+import { entriesFor } from './lib/getbible.mjs';
 
 const REFS = `43:3:16 19:23:1 50:4:13 45:8:28 24:29:11 20:3:5 23:41:10 6:1:9 40:11:28 19:46:1
 19:119:105 45:12:2 55:1:7 46:13:4 48:5:22 58:11:1 59:1:5 60:5:7 62:4:19 40:6:33
@@ -12,37 +14,6 @@ const REFS = `43:3:16 19:23:1 50:4:13 45:8:28 24:29:11 20:3:5 23:41:10 6:1:9 40:
 43:16:33 45:10:9 45:15:13 46:10:13 47:5:17 47:12:9 48:2:20 49:3:20 58:4:16 58:12:2
 58:13:8 59:4:8 62:1:9 66:21:4 1:1:1 5:31:6 36:3:17 34:1:7 19:139:14 4:6:24`.split(/\s+/);
 
-const TRANSLATIONS = { en: 'kjv', pt: 'livre', es: 'valera' };
-const cache = new Map();
-
-async function chapter(tr, book, ch) {
-  const key = `${tr}/${book}/${ch}`;
-  if (!cache.has(key)) {
-    const res = await fetch(`https://api.getbible.net/v2/${key}.json`);
-    if (!res.ok) throw new Error(`${key}: ${res.status}`);
-    cache.set(key, await res.json());
-  }
-  return cache.get(key);
-}
-
-// Some sources set the first word of a chapter in capitals ("JEHOVÁ es mi pastor").
-const clean = (s) =>
-  s.replace(/\s+/g, ' ').trim().replace(/^\p{Lu}{2,}(?!\p{L})/u, (w) => w[0] + w.slice(1).toLowerCase());
-
-const out = [];
-for (const ref of REFS) {
-  const [book, ch, verse] = ref.split(':').map(Number);
-  const entry = { id: `${book}-${ch}-${verse}`, book, chapter: ch, verse, text: {}, ref: {} };
-  for (const [locale, tr] of Object.entries(TRANSLATIONS)) {
-    const data = await chapter(tr, book, ch);
-    const v = data.verses.find((x) => x.verse === verse);
-    if (!v) throw new Error(`missing ${tr} ${ref}`);
-    // Psalm 119 is an acrostic; some sources prefix the Hebrew letter name ("Nun. ...").
-    const raw = book === 19 && ch === 119 ? v.text.replace(/^\s*\p{Lu}\p{L}+\s*[.:]\s*/u, '') : v.text;
-    entry.text[locale] = clean(raw);
-    entry.ref[locale] = `${clean(data.book_name)} ${ch}:${verse}`;
-  }
-  out.push(entry);
-}
+const out = await entriesFor(REFS);
 writeFileSync(new URL('../src/data/verses.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 console.log(`wrote ${out.length} verses`);
