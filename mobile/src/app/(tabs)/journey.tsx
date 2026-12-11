@@ -4,207 +4,190 @@ import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/badge';
 import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { BottomTabInset, CardShadow, Colors, Fonts, Gradients, MaxContentWidth, Spacing, type Tint, Tints } from '@/constants/theme';
-import { LOCALE_NAMES, LOCALES, TRANSLATION_NAMES, type TKey } from '@/i18n';
-import { apiConfigured } from '@/lib/api';
-import { accessStatus, trialDaysLeft } from '@/lib/entitlement';
+import type { TKey } from '@/i18n';
 import {
   ACHIEVEMENTS,
   addDays,
   dayKey,
   effectiveStreak,
-  GOAL_OPTIONS,
   levelForXp,
   levelProgress,
   readOn,
   titleIndex,
   xpForLevel,
 } from '@/lib/game';
-import { notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 
 const select = () => {
   if (Platform.OS !== 'web') Haptics.selectionAsync();
 };
 
+type Tab = 'progress' | 'achievements';
+
+/**
+ * How the reader is doing, and nothing else: progress on one tab, achievements on the other.
+ * Settings live on their own screen, behind the button in the header. The header stays put
+ * while the content scrolls under it.
+ */
 export default function JourneyScreen() {
-  const { state, actions, now, t } = useStore();
-  const [notifDenied, setNotifDenied] = useState(false);
-  const toggleNotifications = async () => setNotifDenied(!(await actions.setNotifications(!state.notifications)));
+  const { state, now, t } = useStore();
   const insets = useSafeAreaInsets();
-  const { progress, dailyGoal, locale, entitlement } = state;
+  const [tab, setTab] = useState<Tab>('progress');
+  const { progress, dailyGoal, locale } = state;
 
   const today = dayKey(new Date(now));
   const level = levelForXp(progress.xp);
-  const status = accessStatus(entitlement, now);
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
-
-  const premiumText =
-    status === 'trial'
-      ? t('premium_trial', { n: trialDaysLeft(entitlement, now) })
-      : t(`premium_${status}` as TKey);
-
   const streak = effectiveStreak(progress, today);
   const readToday = Math.min(readOn(progress, today), dailyGoal);
   const goalMet = readToday >= dailyGoal;
+  const earned = ACHIEVEMENTS.filter((a) => a.earned(progress)).length;
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + BottomTabInset + Spacing.five },
-      ]}>
-      <View style={styles.column}>
-        <Text style={styles.heading}>{t('journey_title')}</Text>
-
-        {/* Where the reader stands: the one dark card on the page. */}
-        <View style={styles.hero}>
-          <View style={styles.heroTop}>
-            <View style={styles.levelBadge}>
-              <Text style={styles.levelBadgeText}>{t('level', { n: level })}</Text>
-            </View>
-            <Text style={styles.heroXp}>{progress.xp} XP</Text>
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top + Spacing.three }]}>
+        <View style={styles.column}>
+          <View style={styles.titleRow}>
+            <Text style={styles.heading}>{t('journey_title')}</Text>
+            <PressableScale style={styles.more} accessibilityRole="button" accessibilityLabel={t('settings')} onPress={() => router.push('/settings')}>
+              <Icon name="more" size={20} color={Colors.text} />
+            </PressableScale>
           </View>
-          <Text style={styles.heroTitle}>{t(`title_${titleIndex(level)}` as TKey)}</Text>
-          <View style={styles.heroTrack}>
-            <View style={[styles.heroFill, { width: `${Math.max(4, levelProgress(progress.xp) * 100)}%` }]} />
+          <View style={styles.segments} accessibilityRole="tablist">
+            {(['progress', 'achievements'] as const).map((option) => (
+              <View key={option} style={styles.segmentSlot}>
+                <PressableScale
+                  style={[styles.segment, tab === option && styles.segmentSelected]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: tab === option }}
+                  onPress={() => {
+                    if (tab !== option) select();
+                    setTab(option);
+                  }}>
+                  <Text style={[styles.segmentLabel, tab === option && styles.segmentLabelSelected]}>
+                    {option === 'progress' ? t('journey_tab_progress') : `${t('achievements')} · ${earned}/${ACHIEVEMENTS.length}`}
+                  </Text>
+                </PressableScale>
+              </View>
+            ))}
           </View>
-          <Text style={styles.heroCaption}>
-            {t('xp_to_next', { n: xpForLevel(level + 1) - progress.xp, level: level + 1 })}
-          </Text>
         </View>
+      </View>
 
-        {/* Today, then the week it belongs to. */}
-        <View style={styles.card}>
-          <View style={styles.todayTop}>
-            <View style={styles.todayText}>
-              <Text style={styles.cardTitle}>{t('today_goal')}</Text>
-              <Text style={styles.todayCount}>
-                {goalMet ? t('today_done') : t('today_count', { n: readToday, goal: dailyGoal })}
+      <ScrollView
+        key={tab}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BottomTabInset + Spacing.five }]}>
+        {tab === 'progress' ? (
+          <View style={styles.column}>
+            {/* Where the reader stands: the one dark card on the page. */}
+            <View style={styles.hero}>
+              <View style={styles.heroTop}>
+                <View style={styles.levelBadge}>
+                  <Text style={styles.levelBadgeText}>{t('level', { n: level })}</Text>
+                </View>
+                <Text style={styles.heroXp}>{progress.xp} XP</Text>
+              </View>
+              <Text style={styles.heroTitle}>{t(`title_${titleIndex(level)}` as TKey)}</Text>
+              <View style={styles.heroTrack}>
+                <View style={[styles.heroFill, { width: `${Math.max(4, levelProgress(progress.xp) * 100)}%` }]} />
+              </View>
+              <Text style={styles.heroCaption}>
+                {t('xp_to_next', { n: xpForLevel(level + 1) - progress.xp, level: level + 1 })}
               </Text>
             </View>
-            <View style={[styles.badge, { backgroundColor: goalMet ? Tints.green.bg : Colors.sunken }]}>
-              {goalMet ? (
-                <Icon name="check" size={18} color={Tints.green.ink} />
-              ) : (
-                <Text style={styles.badgeText}>{t('today_left', { n: dailyGoal - readToday })}</Text>
-              )}
-            </View>
-          </View>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${(readToday / dailyGoal) * 100}%` }]} />
-          </View>
 
-          <View style={styles.rule} />
-
-          <Text style={styles.cardTitle}>{t('this_week')}</Text>
-          <View style={styles.week}>
-            {week.map((day) => {
-              const count = readOn(progress, day);
-              const met = count >= dailyGoal;
-              const [y, m, d] = day.split('-').map(Number);
-              return (
-                <View key={day} style={styles.weekDay}>
-                  <View style={[styles.dot, count > 0 && styles.dotPartial, met && styles.dotMet]}>
-                    {met ? (
-                      <Icon name="check" size={15} color={Colors.onAccent} />
-                    ) : (
-                      count > 0 && <Text style={styles.dotCount}>{count}</Text>
-                    )}
-                  </View>
-                  <Text style={[styles.weekLabel, day === today && styles.weekToday]}>
-                    {weekdayFormat.format(new Date(y, m - 1, d)).toUpperCase()}
+            {/* Today, then the week it belongs to. */}
+            <View style={styles.card}>
+              <View style={styles.todayTop}>
+                <View style={styles.todayText}>
+                  <Text style={styles.cardTitle}>{t('today_goal')}</Text>
+                  <Text style={styles.todayCount}>
+                    {goalMet ? t('today_done') : t('today_count', { n: readToday, goal: dailyGoal })}
                   </Text>
                 </View>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={styles.grid}>
-          <Stat icon="flame" tint="orange" value={streak} label={t('stat_streak')} />
-          <Stat icon="star" tint="gold" value={progress.longestStreak} label={t('stat_best')} />
-          <Stat icon="book" tint="blue" value={progress.versesRead} label={t('stat_verses')} />
-          <Stat icon="snow" tint="teal" value={progress.streakFreezes} label={t('stat_freezes')} />
-        </View>
-        <Text style={styles.caption}>{t('freeze_hint')}</Text>
-
-        <Text style={styles.sectionTitle}>{t('achievements')}</Text>
-        <View style={styles.chips}>
-          {ACHIEVEMENTS.map((a) => {
-            const earned = a.earned(progress);
-            return (
-              <View key={a.id} style={[styles.chip, earned && styles.chipEarned]}>
-                <Icon name={earned ? 'star' : 'lock'} size={13} color={earned ? Tints.gold.ink : Colors.textTertiary} />
-                <Text style={[styles.chipLabel, earned && styles.chipLabelEarned]}>{t(`ach_${a.id}` as TKey)}</Text>
+                <View style={[styles.badge, { backgroundColor: goalMet ? Tints.green.bg : Colors.sunken }]}>
+                  {goalMet ? (
+                    <Icon name="check" size={18} color={Tints.green.ink} />
+                  ) : (
+                    <Text style={styles.badgeText}>{t('today_left', { n: dailyGoal - readToday })}</Text>
+                  )}
+                </View>
               </View>
-            );
-          })}
-        </View>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${(readToday / dailyGoal) * 100}%` }]} />
+              </View>
 
-        <Text style={styles.sectionTitle}>{t('settings')}</Text>
-        <View style={[styles.card, styles.rows]}>
-          <Row
-            icon="star"
-            tint="gold"
-            title={t('premium')}
-            body={premiumText}
-            onPress={() => router.push('/paywall')}
-          />
-          {apiConfigured && (
-            <Row
-              icon="person"
-              tint="blue"
-              title={t('account')}
-              body={state.email ? t('account_card_in', { email: state.email }) : t('account_card_out_body')}
-              onPress={() => router.push('/account')}
-            />
-          )}
-          {notificationsSupported && (
-            <Row
-              icon="bell"
-              tint="purple"
-              title={t('notif_section')}
-              body={t(notifDenied ? 'notif_denied' : state.notifications ? 'notif_on_body' : 'notif_off_body')}
-              trailing={t(state.notifications ? 'on' : 'off')}
-              trailingOn={state.notifications}
-              accessibilityLabel={t(state.notifications ? 'notif_turn_off' : 'notif_turn_on')}
-              onPress={toggleNotifications}
-            />
-          )}
-        </View>
+              <View style={styles.rule} />
 
-        <Text style={styles.sectionTitle}>{t('daily_goal')}</Text>
-        <View style={styles.segments}>
-          {GOAL_OPTIONS.map((goal) => (
-            <Segment
-              key={goal}
-              label={String(goal)}
-              selected={goal === dailyGoal}
-              accessibilityLabel={t('verses_per_day', { n: goal })}
-              onPress={() => actions.setDailyGoal(goal)}
-            />
-          ))}
-        </View>
+              <Text style={styles.cardTitle}>{t('this_week')}</Text>
+              <View style={styles.week}>
+                {week.map((day) => {
+                  const count = readOn(progress, day);
+                  const met = count >= dailyGoal;
+                  const [y, m, d] = day.split('-').map(Number);
+                  return (
+                    <View key={day} style={styles.weekDay}>
+                      <View style={[styles.dot, count > 0 && styles.dotPartial, met && styles.dotMet]}>
+                        {met ? (
+                          <Icon name="check" size={15} color={Colors.onAccent} />
+                        ) : (
+                          count > 0 && <Text style={styles.dotCount}>{count}</Text>
+                        )}
+                      </View>
+                      <Text style={[styles.weekLabel, day === today && styles.weekToday]}>
+                        {weekdayFormat.format(new Date(y, m - 1, d)).toUpperCase()}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
 
-        <Text style={styles.sectionTitle}>{t('language')}</Text>
-        <View style={styles.segments}>
-          {LOCALES.map((code) => (
-            <Segment
-              key={code}
-              label={LOCALE_NAMES[code]}
-              selected={code === locale}
-              onPress={() => actions.setLocale(code)}
-            />
-          ))}
-        </View>
-        <Text style={styles.caption}>{TRANSLATION_NAMES[locale]}</Text>
-      </View>
-    </ScrollView>
+            <View style={styles.grid}>
+              <Stat icon="flame" tint="orange" value={streak} label={t('stat_streak')} />
+              <Stat icon="star" tint="gold" value={progress.longestStreak} label={t('stat_best')} />
+              <Stat icon="book" tint="blue" value={progress.versesRead} label={t('stat_verses')} />
+              <Stat icon="snow" tint="teal" value={progress.streakFreezes} label={t('stat_freezes')} />
+            </View>
+            <Text style={styles.caption}>{t('freeze_hint')}</Text>
+          </View>
+        ) : (
+          <View style={styles.column}>
+            <View style={styles.badges}>
+              {ACHIEVEMENTS.map((a) => {
+                const done = a.earned(progress);
+                const name = t(`ach_${a.id}` as TKey);
+                return (
+                  <View key={a.id} style={styles.badgeSlot}>
+                    <PressableScale
+                      style={styles.badgeTile}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name}. ${done ? t('badge_earned') : t('badge_progress', { n: Math.min(a.count(progress), a.target), target: a.target })}`}
+                      accessibilityHint={t('badge_open')}
+                      onPress={() => router.push({ pathname: '/badge/[id]', params: { id: a.id } })}>
+                      <Badge id={a.id} earned={done} size={84} />
+                      <Text style={[styles.badgeName, !done && styles.badgeNameLocked]} numberOfLines={2}>
+                        {name}
+                      </Text>
+                      {!done && (
+                        <Text style={styles.badgeCount}>
+                          {t('badge_progress', { n: Math.min(a.count(progress), a.target), target: a.target })}
+                        </Text>
+                      )}
+                    </PressableScale>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -224,74 +207,31 @@ function Stat({ icon, tint, value, label }: { icon: IconName; tint: Tint; value:
   );
 }
 
-/** One line of the settings card: what it is, how it stands, and where tapping leads. */
-function Row(props: {
-  icon: IconName;
-  tint: Tint;
-  title: string;
-  body: string;
-  /** A short state ("On") shown in place of the chevron. */
-  trailing?: string;
-  trailingOn?: boolean;
-  accessibilityLabel?: string;
-  onPress: () => void;
-}) {
-  return (
-    <PressableScale
-      style={styles.row}
-      accessibilityRole="button"
-      accessibilityLabel={props.accessibilityLabel ?? props.title}
-      onPress={props.onPress}>
-      <View style={[styles.iconBadge, { backgroundColor: Tints[props.tint].bg }]}>
-        <Icon name={props.icon} size={18} color={Tints[props.tint].ink} />
-      </View>
-      <View style={styles.rowText}>
-        <Text style={styles.rowTitle}>{props.title}</Text>
-        <Text style={styles.rowBody}>{props.body}</Text>
-      </View>
-      {props.trailing ? (
-        <View style={[styles.state, props.trailingOn && styles.stateOn]}>
-          <Text style={[styles.stateLabel, props.trailingOn && styles.stateLabelOn]}>{props.trailing}</Text>
-        </View>
-      ) : (
-        <Icon name="chevron" size={16} color={Colors.textTertiary} />
-      )}
-    </PressableScale>
-  );
-}
-
-function Segment(props: { label: string; selected: boolean; accessibilityLabel?: string; onPress: () => void }) {
-  return (
-    <View style={styles.segmentSlot}>
-      <PressableScale
-        style={[styles.segment, props.selected && styles.segmentSelected]}
-        accessibilityLabel={props.accessibilityLabel}
-        accessibilityState={{ selected: props.selected }}
-        onPress={() => {
-          if (!props.selected) select();
-          props.onPress();
-        }}>
-        <Text style={[styles.segmentLabel, props.selected && styles.segmentLabelSelected]}>{props.label}</Text>
-      </PressableScale>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingHorizontal: 20, alignItems: 'center' },
-  column: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
-  heading: { fontFamily: Fonts.serif, fontSize: 36, lineHeight: 42, letterSpacing: -0.6, color: Colors.text },
-  sectionTitle: {
-    marginTop: Spacing.three,
-    marginBottom: -4,
-    fontFamily: Fonts.sans,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: Colors.textSecondary,
+  // Pinned: the title, the way to settings and the two tabs never scroll away.
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
+    alignItems: 'center',
+    backgroundColor: Colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.hairline,
+    zIndex: 1,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  more: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+    boxShadow: CardShadow,
+  },
+  content: { paddingHorizontal: 20, paddingTop: Spacing.three, alignItems: 'center' },
+  column: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
+  heading: { fontFamily: Fonts.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.5, color: Colors.text },
   caption: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: Colors.textSecondary, fontVariant: ['tabular-nums'] },
 
   hero: {
@@ -322,7 +262,15 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
   todayTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
   todayText: { flex: 1, gap: 2 },
-  todayCount: { fontFamily: Fonts.sans, fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], color: Colors.text },
+  todayCount: {
+    fontFamily: Fonts.sans,
+    fontSize: 20,
+    lineHeight: 26,
+    fontWeight: '600',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+    color: Colors.text,
+  },
   badge: { minWidth: 36, height: 36, paddingHorizontal: 12, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], color: Colors.textSecondary },
   track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: Colors.sunken },
@@ -352,33 +300,17 @@ const styles = StyleSheet.create({
   },
   statLabel: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 16, color: Colors.textSecondary },
 
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 38,
-    paddingHorizontal: 14,
-    borderRadius: 19,
-    backgroundColor: Colors.sunken,
-  },
-  chipEarned: { backgroundColor: Tints.gold.bg },
-  chipLabel: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '600', color: Colors.textTertiary },
-  chipLabelEarned: { color: Tints.gold.ink },
-
-  rows: { paddingVertical: 6, paddingHorizontal: 16, gap: 0 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', color: Colors.text },
-  rowBody: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 18, color: Colors.textSecondary },
-  state: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', backgroundColor: Colors.sunken },
-  stateOn: { backgroundColor: Tints.green.bg },
-  stateLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
-  stateLabelOn: { color: Tints.green.ink },
+  // Three badges to a row; each opens its own page.
+  badges: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, rowGap: 12 },
+  badgeSlot: { width: '33.333%', paddingHorizontal: 6 },
+  badgeTile: { alignItems: 'center', gap: 6, paddingVertical: 12 },
+  badgeName: { marginTop: 4, fontFamily: Fonts.sans, fontSize: 13, lineHeight: 17, fontWeight: '600', textAlign: 'center', color: Colors.text },
+  badgeNameLocked: { color: Colors.textSecondary },
+  badgeCount: { fontFamily: Fonts.sans, fontSize: 12, fontVariant: ['tabular-nums'], color: Colors.textTertiary },
 
   segments: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: Colors.sunken },
   segmentSlot: { flex: 1 },
-  segment: { minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  segment: { minHeight: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   segmentSelected: { backgroundColor: Colors.surface, boxShadow: '0 1px 3px rgba(37,50,58,0.12)' },
   segmentLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
   segmentLabelSelected: { color: Colors.text },

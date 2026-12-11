@@ -184,15 +184,23 @@ export type AchievementId =
   | 'verses_250'
   | 'goals_7';
 
-export const ACHIEVEMENTS: { id: AchievementId; earned: (p: Progress) => boolean }[] = [
-  { id: 'first_verse', earned: (p) => p.versesRead >= 1 },
-  { id: 'streak_3', earned: (p) => p.longestStreak >= 3 },
-  { id: 'streak_7', earned: (p) => p.longestStreak >= 7 },
-  { id: 'streak_30', earned: (p) => p.longestStreak >= 30 },
-  { id: 'verses_50', earned: (p) => p.versesRead >= 50 },
-  { id: 'verses_250', earned: (p) => p.versesRead >= 250 },
-  { id: 'goals_7', earned: (p) => p.goalsMet >= 7 },
-];
+/** Each achievement counts one thing up to a target; it is earned when the count gets there. */
+export const ACHIEVEMENTS: {
+  id: AchievementId;
+  target: number;
+  count: (p: Progress) => number;
+  earned: (p: Progress) => boolean;
+}[] = (
+  [
+    { id: 'first_verse', target: 1, count: (p: Progress) => p.versesRead },
+    { id: 'streak_3', target: 3, count: (p: Progress) => p.longestStreak },
+    { id: 'streak_7', target: 7, count: (p: Progress) => p.longestStreak },
+    { id: 'streak_30', target: 30, count: (p: Progress) => p.longestStreak },
+    { id: 'verses_50', target: 50, count: (p: Progress) => p.versesRead },
+    { id: 'verses_250', target: 250, count: (p: Progress) => p.versesRead },
+    { id: 'goals_7', target: 7, count: (p: Progress) => p.goalsMet },
+  ] as const
+).map((a) => ({ ...a, earned: (p: Progress) => a.count(p) >= a.target }));
 
 /** Deterministic daily shuffle so the feed changes each day but is stable within it. */
 export function dailyOrder<T>(items: readonly T[], day: string): T[] {

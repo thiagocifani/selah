@@ -58,8 +58,10 @@ function FloatingBar(props: TabListProps) {
 
 const styles = StyleSheet.create({
   // A flat bar with a hairline: the chrome stays out of the way of the page.
+  // Fixed to the window, not to the page: a phone browser's own toolbar slides in and out,
+  // and a bar positioned inside the page would slide with it.
   wrap: {
-    position: 'absolute',
+    position: 'fixed' as 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
