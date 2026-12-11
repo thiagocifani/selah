@@ -1,5 +1,5 @@
 // Selah service worker. Makes the installed app open and scroll the feed offline.
-// __BUILD__ is replaced by scripts/build-pwa.mjs so each deploy gets a fresh cache.
+// The build id below is filled in by scripts/build-pwa.mjs so each deploy gets a fresh cache.
 const CACHE = 'selah-__BUILD__';
 const SHELL = '/app';
 

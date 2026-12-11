@@ -40,7 +40,9 @@ html = html.replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" conten
 writeFileSync(indexPath, html);
 
 const swPath = `${dist}/sw.js`;
-writeFileSync(swPath, readFileSync(swPath, 'utf8').replace('__BUILD__', Date.now().toString(36)));
+const sw = readFileSync(swPath, 'utf8');
+if (sw.split('__BUILD__').length !== 2) throw new Error('sw.js must contain __BUILD__ exactly once');
+writeFileSync(swPath, sw.replace('__BUILD__', Date.now().toString(36)));
 
 rmSync(target, { recursive: true, force: true });
 cpSync(dist, target, { recursive: true });
