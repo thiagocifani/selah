@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.selahbible.app",
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "NSPhotoLibraryAddUsageDescription": "Selah saves the verse image you share to your photo library when you choose Save Image."
+        "NSPhotoLibraryAddUsageDescription": "Selah saves the verse image you share to your photo library when you choose Save Image.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
