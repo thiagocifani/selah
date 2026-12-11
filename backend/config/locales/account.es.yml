@@ -1,0 +1,28 @@
+es:
+  mail:
+    confirm:
+      subject: Confirma tu correo en Selah
+      body: Alguien, esperamos que tú, creó una cuenta en Selah con esta dirección. Confírmala para poder recuperar tu contraseña si alguna vez la olvidas.
+      button: Confirmar correo
+      footer: El enlace funciona durante 3 días. Si no creaste esta cuenta, puedes ignorar este mensaje.
+    reset:
+      subject: Elige una nueva contraseña de Selah
+      body: Recibimos una solicitud para cambiar la contraseña de tu cuenta en Selah.
+      button: Elegir nueva contraseña
+      footer: El enlace funciona durante 30 minutos y una sola vez. Si no lo pediste, ignora este mensaje y tu contraseña seguirá igual.
+  links:
+    confirmed:
+      title: Correo confirmado
+      body: Gracias. Ya puedes volver a la app.
+    password_changed:
+      title: Contraseña cambiada
+      body: Abre Selah e inicia sesión con tu nueva contraseña. Los teléfonos que ya tenían la sesión iniciada la conservan.
+    expired:
+      title: Este enlace ya no funciona
+      body: Caducó o ya se usó. Abre Selah y pide uno nuevo en la pantalla de la cuenta.
+    reset:
+      title: Elige una nueva contraseña
+      body: Usa al menos 8 caracteres.
+      placeholder: Nueva contraseña
+      button: Guardar contraseña
+      error: La contraseña debe tener entre 8 y 72 caracteres.

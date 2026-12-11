@@ -1,0 +1,28 @@
+en:
+  mail:
+    confirm:
+      subject: Confirm your email for Selah
+      body: Someone, hopefully you, created a Selah account with this address. Confirm it so you can recover your password if you ever forget it.
+      button: Confirm email
+      footer: The link works for 3 days. If you did not create this account, you can ignore this message.
+    reset:
+      subject: Choose a new Selah password
+      body: We received a request to change the password of your Selah account.
+      button: Choose a new password
+      footer: The link works for 30 minutes and only once. If you did not ask for this, ignore this message and your password stays the same.
+  links:
+    confirmed:
+      title: Email confirmed
+      body: Thank you. You can go back to the app.
+    password_changed:
+      title: Password changed
+      body: Open Selah and sign in with your new password. Phones that were already signed in stay signed in.
+    expired:
+      title: This link no longer works
+      body: It has expired or was already used. Open Selah and ask for a new one from the account screen.
+    reset:
+      title: Choose a new password
+      body: Use at least 8 characters.
+      placeholder: New password
+      button: Save password
+      error: The password needs 8 to 72 characters.

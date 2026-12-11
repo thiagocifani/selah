@@ -11,6 +11,10 @@ class Device < ApplicationRecord
 
   has_secure_token :token
   has_secure_password validations: false
+
+  # Links sent by email. A reset link dies when the password changes, a confirmation link when the email does.
+  generates_token_for(:password_reset, expires_in: 30.minutes) { password_salt&.last(10) }
+  generates_token_for(:email_confirmation, expires_in: 3.days) { email }
   has_one :progress, dependent: :destroy
   has_many :likes, dependent: :delete_all
   has_many :comments, dependent: :destroy
@@ -33,6 +37,10 @@ class Device < ApplicationRecord
   validates :password, length: { in: PASSWORD_LENGTH }, allow_nil: true
   validate { errors.add(:password, :too_long, count: 72) if password && password.bytesize > 72 }
   validates :revenuecat_user_id, uniqueness: true, allow_nil: true
+  validate do
+    errors.add(:display_name, :blocked) if display_name_changed? && WordFilter.blocked?(display_name)
+    errors.add(:username, :blocked) if username_changed? && WordFilter.blocked?(username)
+  end
 
   def blocked?(other)
     blocks.exists?(blocked_id: other.id)
@@ -40,6 +48,30 @@ class Device < ApplicationRecord
 
   def registered?
     email.present? && password_digest.present?
+  end
+
+  def email_verified?
+    email_verified_at.present?
+  end
+
+  def verify_email!
+    update!(email_verified_at: Time.current) unless email_verified?
+  end
+
+  def banned?
+    banned_at.present?
+  end
+
+  # Stops this account from writing in public, and takes down what it already wrote.
+  def ban!
+    transaction do
+      update!(banned_at: Time.current) unless banned?
+      comments.visible.update_all(hidden_at: Time.current)
+    end
+  end
+
+  def unban!
+    update!(banned_at: nil)
   end
 
   # A trial starts once per account: the earliest start any of its phones reports wins.

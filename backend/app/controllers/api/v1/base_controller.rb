@@ -17,6 +17,15 @@ module Api
         render json: { error: "unauthorized" }, status: :unauthorized unless @current_device
       end
 
+      def reject_banned!
+        render json: { error: "banned" }, status: :forbidden if current_device.banned?
+      end
+
+      # True when one of the record's errors is the word filter saying no.
+      def blocked_words?(record)
+        record.errors.any? { |error| error.type == :blocked }
+      end
+
       # Everything an install needs to restore itself: who it is, progress, lists and access.
       def account_json(device)
         progress = device.progress!
@@ -26,6 +35,7 @@ module Api
             display_name: device.display_name,
             username: device.username,
             email: device.email,
+            email_verified: device.email_verified?,
             locale: device.locale,
             platform: device.platform,
             created_at: device.created_at.iso8601

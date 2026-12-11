@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SheetHeader } from '@/components/sheet-header';
 import { Colors, Fonts, MaxContentWidth, Ring, Spacing } from '@/constants/theme';
 import { ALL_VERSES } from '@/data/verses';
-import type { AccountError } from '@/lib/api';
+import type { TKey } from '@/i18n';
+import { type AccountError, type EmailRequest, privacyUrl, requestPasswordReset, resendConfirmation } from '@/lib/api';
 import { loadSocial, resetSocial } from '@/lib/social';
 import { useStore } from '@/lib/store';
 
@@ -24,8 +26,38 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AccountError | 'delete_failed' | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // What came of asking for an email (a reset link, or the confirmation again).
+  const [mail, setMail] = useState<{ key: TKey; ok: boolean } | null>(null);
+  const privacy = privacyUrl(state.locale);
+  const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
+  const ready = validEmail && password.length >= 8;
 
-  const ready = /^\S+@\S+\.\S+$/.test(email.trim()) && password.length >= 8;
+  const MAIL_PROBLEMS: Record<Exclude<EmailRequest, 'sent' | 'verified'>, TKey> = {
+    unavailable: 'account_email_unavailable',
+    rate_limited: 'account_err_rate_limited',
+    offline: 'account_err_offline',
+  };
+
+  const forgot = async () => {
+    if (busy) return;
+    setError(null);
+    if (!validEmail) return setMail({ key: 'account_reset_need_email', ok: false });
+    setBusy(true);
+    const outcome = await requestPasswordReset(email.trim());
+    setBusy(false);
+    setMail(outcome === 'sent' || outcome === 'verified' ? { key: 'account_reset_sent', ok: true } : { key: MAIL_PROBLEMS[outcome], ok: false });
+  };
+
+  const resend = async () => {
+    if (busy) return;
+    setBusy(true);
+    const outcome = await resendConfirmation(state.locale);
+    setBusy(false);
+    // Already confirmed (the link was opened on another device): read the account again.
+    if (outcome === 'verified') return void actions.sync();
+    setMail(outcome === 'sent' ? { key: 'account_resend_sent', ok: true } : { key: MAIL_PROBLEMS[outcome], ok: false });
+  };
+
 
   // Likes, counts and the inbox belong to whoever is signed in: read them again.
   const reloadSocial = () => {
@@ -37,6 +69,7 @@ export default function AccountScreen() {
     if (!ready || busy) return;
     setBusy(true);
     setError(null);
+    setMail(null);
     const result =
       mode === 'create'
         ? await actions.createAccount(email.trim(), password)
@@ -81,6 +114,16 @@ export default function AccountScreen() {
             <Text style={styles.body}>{t(state.unsynced ? 'account_pending' : 'account_synced')}</Text>
             <Text style={styles.body}>{t('account_body')}</Text>
 
+            {!state.emailVerified && (
+              <View style={styles.notice}>
+                <Text style={styles.noticeText}>{t('account_unverified')}</Text>
+                <PressableScale style={styles.link} disabled={busy} accessibilityRole="button" onPress={resend}>
+                  <Text style={styles.linkLabel}>{t('account_resend')}</Text>
+                </PressableScale>
+                {mail && <Text style={mail.ok ? styles.hint : styles.error}>{t(mail.key)}</Text>}
+              </View>
+            )}
+
             <View style={styles.block}>
               <PrimaryButton label={t('account_sign_out')} disabled={busy} onPress={signOut} />
               <Text style={styles.hint}>{t('account_sign_out_hint')}</Text>
@@ -109,6 +152,7 @@ export default function AccountScreen() {
                     onPress={() => {
                       setMode(option);
                       setError(null);
+                      setMail(null);
                     }}>
                     <Text style={[styles.segmentLabel, mode === option && styles.segmentLabelOn]}>
                       {t(option === 'create' ? 'account_create' : 'account_sign_in')}
@@ -163,7 +207,23 @@ export default function AccountScreen() {
               disabled={!ready || busy}
               onPress={submit}
             />
-            <Text style={styles.hint}>{t('account_no_reset')}</Text>
+            {mode === 'sign_in' && (
+              <PressableScale style={styles.link} disabled={busy} accessibilityRole="button" onPress={forgot}>
+                <Text style={styles.linkLabel}>{t('account_forgot')}</Text>
+              </PressableScale>
+            )}
+            {mail && (
+              <Text style={mail.ok ? styles.body : styles.error} accessibilityLiveRegion="polite">
+                {t(mail.key)}
+              </Text>
+            )}
+          </View>
+        )}
+        {privacy && (
+          <View style={styles.column}>
+            <PressableScale style={styles.link} accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(privacy)}>
+              <Text style={styles.privacyLabel}>{t('privacy_policy')}</Text>
+            </PressableScale>
           </View>
         )}
       </ScrollView>
@@ -199,6 +259,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
     boxShadow: Ring,
   },
+  notice: { padding: Spacing.three, borderRadius: 16, gap: Spacing.one, backgroundColor: Colors.surface },
+  noticeText: { fontFamily: Fonts.sans, fontSize: 14, lineHeight: 21, color: Colors.text },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '500', color: Colors.accent },
+  privacyLabel: { fontFamily: Fonts.sans, fontSize: 13, color: Colors.textTertiary, textDecorationLine: 'underline' },
   danger: { minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   dangerLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '500', color: Colors.flame },
 });

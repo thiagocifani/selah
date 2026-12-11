@@ -12,7 +12,7 @@ export function UsernameForm() {
   const { state, actions, t } = useStore();
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<'taken' | 'invalid' | 'offline' | null>(null);
+  const [error, setError] = useState<'taken' | 'invalid' | 'blocked' | 'offline' | null>(null);
 
   const valid = /^[a-z0-9_]{3,20}$/.test(value);
 

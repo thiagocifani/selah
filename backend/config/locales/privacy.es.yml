@@ -1,0 +1,53 @@
+es:
+  privacy:
+    title: Política de privacidad
+    updated: Actualizada el 11 de diciembre de 2026
+    intro:
+      - Selah es una app para leer la Biblia un versículo a la vez. Esta página explica qué guardan la app y su servidor sobre ti, por qué, y cómo pedir que se elimine.
+      - "En resumen: puedes leer sin darnos nada que te identifique. No mostramos anuncios, no usamos rastreadores de publicidad ni de analítica y no vendemos ni alquilamos datos a nadie."
+    sections:
+      - heading: Qué se guarda sin cuenta
+        body:
+          - La primera vez que la app habla con nuestro servidor recibe un identificador aleatorio para esa instalación. Con él guardamos el idioma de la app, la plataforma (iOS, Android o web) y, si usas las funciones de comunidad, lo que hagas en ellas. Tu progreso de lectura se queda en el teléfono hasta que crees una cuenta.
+      - heading: Qué se guarda con una cuenta
+        body:
+          - "Crear una cuenta es opcional. Si la creas, guardamos:"
+        items:
+          - tu dirección de correo y tu contraseña en forma de hash, que no podemos leer;
+          - tu progreso de lectura, es decir, racha, XP, meta diaria, días leídos, versículos guardados y capítulos leídos, para que te acompañe en otro teléfono;
+          - cuándo empezó tu prueba gratis y hasta cuándo está activo Selah Plus.
+      - heading: Lo que haces público
+        body:
+          - El nombre que eliges, tu nombre de usuario, tus comentarios y tus «me gusta» son visibles para otros lectores. Los comentarios aparecen junto al versículo para todos los que leen en el mismo idioma. Un versículo que envías a alguien, y la nota que lo acompaña, es visible para ti y para esa persona.
+          - Los lectores pueden denunciar comentarios, y nosotros podemos ocultar o eliminar comentarios y suspender cuentas que abusen de la comunidad.
+      - heading: Compras
+        body:
+          - Selah Plus lo venden Apple (App Store) o Google (Google Play). Ellos gestionan el pago, y nunca vemos tu tarjeta ni tus datos de facturación. Usamos RevenueCat para saber si una suscripción está activa; recibe el identificador aleatorio de tu instalación y el historial de compras de esta app.
+      - heading: Estudios profundos
+        body:
+          - Los estudios profundos se escriben con la API Claude, de Anthropic. Solo se envían el versículo y su capítulo; nada sobre ti acompaña la solicitud.
+      - heading: Otras empresas que tratan datos por nosotros
+        items:
+          - Heroku (Salesforce) aloja el servidor y su base de datos, en Estados Unidos.
+          - RevenueCat informa del estado de la suscripción, como se describe arriba.
+          - Un servicio de envío de correo entrega los mensajes que confirman tu dirección o restablecen tu contraseña, y para ello recibe tu dirección de correo.
+      - heading: Datos técnicos
+        body:
+          - Como cualquier servidor, el nuestro ve la dirección IP de cada solicitud. Se usa por poco tiempo para limitar abusos y aparece en registros del servidor que se conservan por un periodo corto. No la usamos para identificarte ni seguirte.
+      - heading: Cuánto tiempo se conservan los datos y cómo eliminarlos
+        body:
+          - Los datos se conservan mientras exista la instalación o la cuenta. En la app, abre Camino, luego Cuenta, luego Eliminar cuenta. Esto elimina de forma permanente la cuenta y todo lo que escribió, es decir, progreso, «me gusta», comentarios y mensajes. También puedes escribirnos desde el correo de la cuenta y la eliminamos por ti.
+          - Si nunca creaste una cuenta, desinstalar la app elimina lo que está en el teléfono, y puedes escribirnos para quitar comentarios que hayas publicado.
+      - heading: Tus derechos
+        body:
+          - Según dónde vivas (por ejemplo, por la LGPD en Brasil o el RGPD en Europa), puedes tener derecho a acceder, corregir, exportar o eliminar tus datos y a oponerte a su uso. Escríbenos y responderemos en un plazo de 30 días.
+      - heading: Menores
+        body:
+          - Selah no está dirigida a menores de 13 años, y no recopilamos sus datos a sabiendas. Si crees que un menor creó una cuenta, escríbenos y la eliminaremos.
+      - heading: Cambios en esta política
+        body:
+          - Si esta política cambia de forma relevante, la nueva versión se publica en esta página, con nueva fecha, antes de entrar en vigor.
+    contact:
+      heading: Contacto
+      body: Las preguntas y solicitudes sobre tus datos pueden enviarse a
+      fallback: Las preguntas y solicitudes sobre tus datos pueden enviarse a través del contacto de soporte en la página de Selah en App Store o Google Play.

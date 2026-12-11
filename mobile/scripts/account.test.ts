@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { type AccountSnapshot, adoptAccount, type Syncable, toSyncPayload } from '../src/lib/account.ts';
 import { accessStatus, initialEntitlement, withServerEntitlement } from '../src/lib/entitlement.ts';
 import { initialProgress } from '../src/lib/game.ts';
+import { entitlementFromStore, type StoreEntitlement } from '../src/lib/store-entitlement.ts';
 
 const DAY = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -18,6 +19,7 @@ const phone: Syncable = {
   displayName: null,
   username: null,
   email: null,
+  emailVerified: false,
   entitlement: initialEntitlement,
 };
 
@@ -48,7 +50,8 @@ test('a new phone takes the account whole', () => {
     [900, 80, 30, 31, 12, 2],
   );
   assert.deepEqual([next.dailyGoal, next.saved, next.chapters], [20, ['43-3-16', '19-23-1'], ['43-3', '19-23']]);
-  assert.deepEqual([next.displayName, next.username, next.email], ['Ana', 'ana', 'ana@example.com']);
+  assert.deepEqual([next.displayName, next.username, next.email, next.emailVerified], ['Ana', 'ana', 'ana@example.com', false]);
+  assert.equal(adoptAccount(phone, { ...account, device: { ...account.device, email_verified: true } }, initialEntitlement).emailVerified, true);
   // Same reading day: the verses already rewarded here today stay rewarded.
   assert.deepEqual(next.progress.readToday, ['43-3-16']);
 });
@@ -81,4 +84,50 @@ test('a paid period is kept, whichever side knows about it', () => {
 
 test('no trial anywhere stays no trial', () => {
   assert.deepEqual(withServerEntitlement(initialEntitlement, { trial_started_at: null, premium_until: null }), initialEntitlement);
+});
+
+// ---- What the store says (RevenueCat entitlement info) ----
+
+const bought: StoreEntitlement = { isActive: true, periodType: 'TRIAL', originalPurchaseDate: iso(T0), expirationDate: iso(T0 + 7 * DAY) };
+
+test('someone who never bought anything keeps what they have', () => {
+  const local = { trialStartedAt: iso(T0), premiumUntil: iso(T0 + 7 * DAY) };
+  assert.equal(entitlementFromStore(local, null, T0 + DAY), local);
+  assert.equal(entitlementFromStore(initialEntitlement, null, T0), initialEntitlement);
+});
+
+test('a store trial reads as a trial, then as a subscription once it renews', () => {
+  const trial = entitlementFromStore(initialEntitlement, bought, T0 + DAY);
+  assert.deepEqual(trial, { trialStartedAt: iso(T0), premiumUntil: iso(T0 + 7 * DAY) });
+  assert.equal(accessStatus(trial, T0 + DAY), 'trial');
+
+  const renewed = entitlementFromStore(trial, { ...bought, periodType: 'NORMAL', expirationDate: iso(T0 + 37 * DAY) }, T0 + 8 * DAY);
+  assert.equal(accessStatus(renewed, T0 + 8 * DAY), 'subscribed');
+  assert.equal(renewed.trialStartedAt, iso(T0));
+});
+
+test('an expired or refunded subscription ends access, and the trial stays spent', () => {
+  const active = { trialStartedAt: iso(T0), premiumUntil: iso(T0 + 37 * DAY) };
+  const expired = entitlementFromStore(active, { ...bought, isActive: false, periodType: 'NORMAL', expirationDate: iso(T0 + 37 * DAY) }, T0 + 40 * DAY);
+  assert.equal(accessStatus(expired, T0 + 40 * DAY), 'expired');
+
+  // Refunded: the store says inactive while the paid period would still be running.
+  const refunded = entitlementFromStore(active, { ...bought, isActive: false, periodType: 'NORMAL', expirationDate: iso(T0 + 37 * DAY) }, T0 + 20 * DAY);
+  assert.equal(accessStatus(refunded, T0 + 20 * DAY + 1), 'expired');
+});
+
+test('a purchase with no trial still marks the trial as spent', () => {
+  const next = entitlementFromStore(initialEntitlement, { ...bought, periodType: 'NORMAL', expirationDate: iso(T0 + 30 * DAY) }, T0 + 10 * DAY);
+  assert.equal(next.trialStartedAt, iso(T0));
+  assert.equal(accessStatus(next, T0 + 10 * DAY), 'subscribed');
+});
+
+test('nothing new from the store returns the same object, so no sync is triggered', () => {
+  const local = { trialStartedAt: iso(T0), premiumUntil: iso(T0 + 7 * DAY) };
+  assert.equal(entitlementFromStore(local, bought, T0 + DAY), local);
+});
+
+test('access with no end date stays open', () => {
+  const next = entitlementFromStore(initialEntitlement, { ...bought, periodType: 'NORMAL', expirationDate: null }, T0);
+  assert.equal(accessStatus(next, T0 + 3650 * DAY), 'subscribed');
 });

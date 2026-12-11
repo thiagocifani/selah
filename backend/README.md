@@ -1,7 +1,8 @@
 # Selah backend
 
 Rails 8.1 JSON API for the Selah mobile app (verse-at-a-time Bible reading, streaks and XP, premium deep
-studies; English, Portuguese, Spanish). Postgres only; no Redis, no background workers.
+studies; English, Portuguese, Spanish), plus the landing page, the privacy policy and a moderation screen.
+Postgres only; no Redis and no worker dyno: background jobs run on Active Job's in-process queue.
 
 ## Local setup
 
@@ -22,6 +23,11 @@ Optional environment variables (see `.env.example`; Rails does not load `.env` f
 | `ANTHROPIC_MODEL` | Model for deep studies. Default `claude-opus-5-5`. |
 | `ANTHROPIC_EFFORT` | Effort for deep studies. Default `low`; `none` omits the parameter. |
 | `REVENUECAT_WEBHOOK_AUTH` | Exact `Authorization` header value RevenueCat sends. Unset: every webhook gets 401. |
+| `ADMIN_PASSWORD` | Password of the moderation screen at `/admin` (HTTP Basic, any username). Unset: `/admin` answers 404. |
+| `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server for account emails. Unset: the email endpoints answer 503 and nothing is sent. |
+| `MAIL_FROM` | From address of those emails, for example `Selah <no-reply@yourdomain.com>`. Must be a sender the provider has verified. |
+| `APP_HOST` | Host used in email links. Production defaults to the Heroku app's host. |
+| `CONTACT_EMAIL` | Address shown in the privacy policy. |
 
 ### Importing the Bible
 
@@ -56,14 +62,39 @@ All bodies are JSON. Authenticated endpoints take `Authorization: Bearer <token>
 | `GET /api/v1/me` | bearer | `{device, progress, entitlement}`. |
 | `PUT /api/v1/progress` | bearer | Body: local progress state. Returns `{progress}` after a conservative merge. |
 | `GET /api/v1/chapters/:translation/:book/:chapter` | none | `{translation, book, chapter, verses: [{verse, text}]}`. |
-| `GET /api/v1/studies/:book/:chapter/:verse?locale=pt` | bearer, premium | `402 {"error":"premium_required"}` for free devices. |
+| `GET /api/v1/studies/:book/:chapter/:verse?locale=pt` | bearer, premium | `200` with the study once it exists. The first request for a verse starts writing it in the background and answers `202 {"status":"pending","retry_after":3}`: ask again until it is `200`. `402 {"error":"premium_required"}` for free devices, `502` when writing it failed (a request 30s later tries again). |
+| `POST /api/v1/account` | bearer | Body `{email, password}`. Gives the install an account and emails a confirmation link. |
+| `POST /api/v1/account/confirmation` | bearer | Sends the confirmation link again. `{"verified":true}` when there is nothing left to confirm. |
+| `POST /api/v1/password/reset` | none | Body `{email}`. Emails a link to choose a new password; answers `202` whether or not the address has an account. |
 | `POST /webhooks/revenuecat` | shared secret | `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`. |
 
 Use the device's `public_id` as the RevenueCat app user id (`Purchases.logIn(public_id)`); the webhook
 matches events to devices by it.
 
-Throttles (per dyno, in memory): 10 device creations per IP per hour; studies 30 per token per hour and
-60 per IP per minute. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After`.
+Throttles (per dyno, in memory): 10 device creations per IP per hour; an account may start 30 new studies per
+hour (waiting for one and reading finished ones are not counted); 3 password-reset emails per address and
+4 confirmation emails per account per hour. Over the limit: `429 {"error":"rate_limited"}` with `Retry-After`.
+
+### Deep studies
+
+`GET /studies/...` never waits for Claude. `Study.request!` creates the row as `pending` and enqueues
+`GenerateStudyJob`, which fills it in (`ready`) or records why it could not (`failed`). Jobs run inside the web
+dyno; if it restarts mid-way, the row is still `pending` three minutes later and the next request starts it again.
+
+### Accounts and email
+
+The links in the two emails (`AccountMailer`) open pages served here: `/email/confirm?token=…` and
+`/password/reset?token=…`. Tokens are signed and expire (3 days and 30 minutes); a reset link also stops
+working once the password changes. Changing the password does not sign other phones out.
+
+### Moderation
+
+- `WordFilter` refuses comments, names, usernames and notes containing a word from `config/blocked_words.yml`
+  (`422 {"error":"blocked_words"}`). Words that appear in the Bible translations the app uses are kept off the
+  list: after editing it, run `bin/rails bible:blocked_words` on a database with the Bible imported and expect none.
+- A comment is hidden after 3 reports.
+- `/admin` lists reported, hidden and all comments, and can keep, hide, delete a comment or ban its author.
+  A banned account can read but gets `403 {"error":"banned"}` when it comments or sends a verse.
 
 ## Deploying to Heroku
 

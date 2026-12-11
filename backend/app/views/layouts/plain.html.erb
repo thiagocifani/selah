@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || "Selah" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <%= csrf_meta_tags %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <%= stylesheet_link_tag :app %>
+  </head>
+  <body class="plain">
+    <header class="plain-header"><a href="/<%= I18n.locale %>" class="plain-brand">Selah</a></header>
+    <main class="plain-main<%= " plain-wide" if content_for?(:wide) %>">
+      <%= yield %>
+    </main>
+  </body>
+</html>

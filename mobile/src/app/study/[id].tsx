@@ -74,7 +74,7 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
   useEffect(() => {
     if (bundled) return;
     let cancelled = false;
-    fetchStudy(verse, locale).then((result) => {
+    fetchStudy(verse, locale, () => cancelled).then((result) => {
       if (!cancelled) setRemote(result.ok ? result.study : 'failed');
     });
     return () => {

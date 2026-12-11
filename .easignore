@@ -11,3 +11,4 @@ mobile/ios/
 mobile/android/
 mobile/.env
 mobile/.env.*
+store/

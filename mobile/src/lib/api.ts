@@ -17,6 +17,11 @@ const TOKEN_KEY = 'selah.device.v1';
 
 export const apiConfigured = BASE !== undefined;
 
+/** Where the privacy policy is published (the backend's landing site); null with no backend. */
+export function privacyUrl(locale: Locale): string | null {
+  return BASE === undefined ? null : `${BASE}/${locale}/privacy`;
+}
+
 type Device = { token: string; public_id: string };
 
 async function register(locale: Locale): Promise<Device> {
@@ -43,6 +48,12 @@ function device(locale: Locale): Promise<Device> {
       throw error;
     });
   return pending;
+}
+
+/** The id the store knows this account by (see src/lib/purchases-store.ts). Throws when offline. */
+export async function publicId(locale: Locale): Promise<string> {
+  if (BASE === undefined) throw new Error('offline');
+  return (await device(locale)).public_id;
 }
 
 /** An authenticated request. If the server no longer knows this device, registers again once. */
@@ -83,18 +94,57 @@ export type StudyResult =
   | { ok: true; study: Study }
   | { ok: false; reason: 'offline' | 'premium_required' | 'unavailable' };
 
-/** Loads the AI-generated study for a verse the app has no bundled study for. */
-export async function fetchStudy(verse: Verse, locale: Locale): Promise<StudyResult> {
+const STUDY_WAIT_MS = 3 * 60_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Loads the AI-generated study for a verse the app has no bundled study for. The first reader
+ * of a verse waits while the server writes it (it answers 202 until then), so this asks again
+ * every few seconds until `cancelled()` or three minutes have passed.
+ */
+export async function fetchStudy(verse: Verse, locale: Locale, cancelled: () => boolean = () => false): Promise<StudyResult> {
   if (BASE === undefined) return { ok: false, reason: 'offline' };
+  const deadline = Date.now() + STUDY_WAIT_MS;
   try {
-    const res = await request(locale, `/api/v1/studies/${verse.book}/${verse.chapter}/${verse.verse}?locale=${locale}`);
-    if (res.status === 402) return { ok: false, reason: 'premium_required' };
-    if (!res.ok) return { ok: false, reason: 'unavailable' };
-    const body = (await res.json()) as { content: Study };
-    return { ok: true, study: body.content };
+    for (;;) {
+      const res = await request(locale, `/api/v1/studies/${verse.book}/${verse.chapter}/${verse.verse}?locale=${locale}`);
+      if (res.status === 402) return { ok: false, reason: 'premium_required' };
+      if (res.status === 202) {
+        const { retry_after } = (await res.json().catch(() => ({}))) as { retry_after?: number };
+        await sleep(Math.min(Math.max(retry_after ?? 3, 1), 15) * 1000);
+        if (cancelled() || Date.now() > deadline) return { ok: false, reason: 'unavailable' };
+        continue;
+      }
+      if (!res.ok) return { ok: false, reason: 'unavailable' };
+      const body = (await res.json()) as { content: Study };
+      return { ok: true, study: body.content };
+    }
   } catch {
     return { ok: false, reason: 'offline' };
   }
+}
+
+/** Thrown when the server refuses what was written. `reason` is its error code. */
+export class Refused extends Error {
+  readonly reason: 'blocked_words' | 'banned';
+
+  constructor(reason: 'blocked_words' | 'banned') {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
+/** The message to show when `error` is a `Refused`; null for any other failure. */
+export function refusalKey(error: unknown): 'words_blocked' | 'community_banned' | null {
+  if (!(error instanceof Refused)) return null;
+  return error.reason === 'banned' ? 'community_banned' : 'words_blocked';
+}
+
+/** Throws: `Refused` when the word filter or a ban said no, a plain Error otherwise. */
+async function failed(res: Response, what: string): Promise<never> {
+  const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+  if (error === 'blocked_words' || error === 'banned') throw new Refused(error);
+  throw new Error(`${what}: ${res.status}`);
 }
 
 // ---- Community: likes and public comments ----
@@ -131,7 +181,7 @@ export async function postComment(verse: Verse, body: string, locale: Locale): P
     method: 'POST',
     body: JSON.stringify({ body }),
   });
-  if (!res.ok) throw new Error(`comment: ${res.status}`);
+  if (!res.ok) return failed(res, 'comment');
   return ((await res.json()) as { comment: Comment }).comment;
 }
 
@@ -148,7 +198,7 @@ export async function reportComment(id: number, locale: Locale): Promise<void> {
 /** Sets the public name shown next to this install's comments. Returns the name as the server saved it. */
 export async function saveDisplayName(name: string, locale: Locale): Promise<string> {
   const res = await request(locale, '/api/v1/me', { method: 'PATCH', body: JSON.stringify({ display_name: name }) });
-  if (!res.ok) throw new Error(`name: ${res.status}`);
+  if (!res.ok) return failed(res, 'name');
   return ((await res.json()) as { display_name: string }).display_name;
 }
 
@@ -165,14 +215,19 @@ export type Message = Person & {
   created_at: string;
 };
 
-export type UsernameResult = { ok: true; username: string } | { ok: false; reason: 'taken' | 'invalid' | 'offline' };
+export type UsernameResult =
+  | { ok: true; username: string }
+  | { ok: false; reason: 'taken' | 'invalid' | 'blocked' | 'offline' };
 
 /** Claims the unique handle friends use to find this person. */
 export async function saveUsername(username: string, locale: Locale): Promise<UsernameResult> {
   try {
     const res = await request(locale, '/api/v1/me', { method: 'PATCH', body: JSON.stringify({ username }) });
     if (res.status === 409) return { ok: false, reason: 'taken' };
-    if (!res.ok) return { ok: false, reason: 'invalid' };
+    if (!res.ok) {
+      const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, reason: error === 'blocked_words' ? 'blocked' : 'invalid' };
+    }
     return { ok: true, username: ((await res.json()) as { username: string }).username };
   } catch {
     return { ok: false, reason: 'offline' };
@@ -190,7 +245,7 @@ export async function sendVerse(verse: Verse, to: string, note: string, locale: 
     method: 'POST',
     body: JSON.stringify({ to, book: verse.book, chapter: verse.chapter, verse: verse.verse, note }),
   });
-  if (!res.ok) throw new Error(`message: ${res.status}`);
+  if (!res.ok) return failed(res, 'message');
 }
 
 export async function fetchMessages(box: 'inbox' | 'sent', locale: Locale): Promise<Message[]> {
@@ -249,6 +304,40 @@ export async function signIn(email: string, password: string): Promise<AccountRe
     return { ok: true, account };
   } catch {
     return { ok: false, reason: 'offline' };
+  }
+}
+
+export type EmailRequest = 'sent' | 'verified' | 'unavailable' | 'rate_limited' | 'offline';
+
+function emailOutcome(res: Response): EmailRequest {
+  if (res.ok) return 'sent';
+  if (res.status === 503) return 'unavailable';
+  return res.status === 429 ? 'rate_limited' : 'offline';
+}
+
+/** Asks the server to email a link for choosing a new password. It answers the same for any address. */
+export async function requestPasswordReset(email: string): Promise<EmailRequest> {
+  if (BASE === undefined) return 'offline';
+  try {
+    const res = await fetch(`${BASE}/api/v1/password/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    return emailOutcome(res);
+  } catch {
+    return 'offline';
+  }
+}
+
+/** Sends the "confirm your email" message again. 'verified' when there is nothing left to confirm. */
+export async function resendConfirmation(locale: Locale): Promise<EmailRequest> {
+  try {
+    const res = await request(locale, '/api/v1/account/confirmation', { method: 'POST' });
+    if (res.ok && ((await res.json().catch(() => ({}))) as { verified?: boolean }).verified) return 'verified';
+    return emailOutcome(res);
+  } catch {
+    return 'offline';
   }
 }
 

@@ -23,10 +23,12 @@ import {
   deleteComment,
   fetchComments,
   postComment,
+  refusalKey,
   reportComment,
   saveDisplayName,
 } from '@/lib/api';
 import { setCommentCount } from '@/lib/social';
+import type { TKey } from '@/i18n';
 import { useStore } from '@/lib/store';
 
 const MAX_LENGTH = 500;
@@ -54,7 +56,7 @@ export default function CommentsScreen() {
   const [name, setName] = useState('');
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<TKey | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
 
   useEffect(() => {
@@ -89,14 +91,14 @@ export default function CommentsScreen() {
   const send = async () => {
     if (!canSend) return;
     setSending(true);
-    setFailed(false);
+    setFailed(null);
     try {
       if (needsName) actions.setDisplayName(await saveDisplayName(cleanName, locale));
       const created = await postComment(verse, body.trim(), locale);
       update([created, ...comments]);
       setBody('');
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(refusalKey(error) ?? 'comment_post_error');
     } finally {
       setSending(false);
     }
@@ -179,7 +181,7 @@ export default function CommentsScreen() {
 
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, Spacing.three) }]}>
         <View style={styles.column}>
-          {failed && <Text style={styles.error}>{t('comment_post_error')}</Text>}
+          {failed && <Text style={styles.error}>{t(failed)}</Text>}
           {needsName && (
             <>
               <TextInput

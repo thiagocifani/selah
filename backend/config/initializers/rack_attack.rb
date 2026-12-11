@@ -30,11 +30,39 @@ class Rack::Attack
     req.ip if req.post? && req.path == "/api/v1/account"
   end
 
-  throttle("studies/ip", limit: 60, period: 1.minute) do |req|
+  # Emails cost money and can be used to pester someone: few per address, per account and per inbox.
+  throttle("password_reset/ip", limit: 6, period: 1.hour) do |req|
+    req.ip if req.post? && req.path == "/api/v1/password/reset"
+  end
+
+  throttle("password_reset/email", limit: 3, period: 1.hour) do |req|
+    if req.post? && req.path == "/api/v1/password/reset"
+      email = (req.params["email"] || (JSON.parse(req.body.read)["email"] rescue nil)).to_s.strip.downcase.presence
+      req.body.rewind
+      email
+    end
+  end
+
+  throttle("confirmation/token", limit: 4, period: 1.hour) do |req|
+    bearer.call(req) if req.post? && req.path == "/api/v1/account/confirmation"
+  end
+
+  # The web pages opened from those emails, and the admin sign-in.
+  throttle("password_form/ip", limit: 20, period: 15.minutes) do |req|
+    req.ip if req.patch? && req.path == "/password/reset"
+  end
+
+  throttle("admin/ip", limit: 300, period: 15.minutes) do |req|
+    req.ip if req.path.start_with?("/admin")
+  end
+
+  throttle("studies/ip", limit: 120, period: 1.minute) do |req|
     req.ip if req.get? && req.path.match?(STUDY_PATH)
   end
 
-  throttle("studies/token", limit: 30, period: 1.hour) do |req|
+  # The app asks every few seconds while a study is being written, so this is a ceiling on
+  # polling; how many new studies an account may start is limited in StudiesController.
+  throttle("studies/token", limit: 600, period: 1.hour) do |req|
     bearer.call(req) if req.get? && req.path.match?(STUDY_PATH)
   end
 

@@ -1,0 +1,53 @@
+en:
+  privacy:
+    title: Privacy policy
+    updated: Last updated on December 11, 2026
+    intro:
+      - Selah is an app for reading the Bible one verse at a time. This page says what the app and its server store about you, why, and how to have it removed.
+      - "The short version: you can read without giving us anything that identifies you. We show no ads, use no advertising or analytics trackers, and do not sell or rent data to anyone."
+    sections:
+      - heading: What is stored without an account
+        body:
+          - When the app first talks to our server it receives a random identifier for that install. With it we store the app language, the platform (iOS, Android or web) and, if you use the community features, what you do there. Your reading progress stays on your phone until you create an account.
+      - heading: What is stored with an account
+        body:
+          - "Creating an account is optional. If you create one we store:"
+        items:
+          - your email address, and your password in a hashed form that we cannot read;
+          - your reading progress, namely streak, XP, daily goal, days read, saved verses and chapters read, so it can follow you to another phone;
+          - when your free trial started and until when Selah Plus is active.
+      - heading: What you make public
+        body:
+          - The name you choose, your username, your comments and your likes are visible to other readers. Comments appear next to the verse for everyone reading in the same language. A verse you send to someone, and the note that goes with it, is visible to you and to that person.
+          - Readers can report comments, and we can hide or delete comments and suspend accounts that abuse the community.
+      - heading: Purchases
+        body:
+          - Selah Plus is sold by Apple (App Store) or Google (Google Play). They handle the payment, and we never see your card or billing details. We use RevenueCat to learn whether a subscription is active; it receives the random identifier of your install and your purchase history for this app.
+      - heading: Deep studies
+        body:
+          - Deep studies are written with Anthropic's Claude API. Only the verse and its chapter are sent; nothing about you goes with the request.
+      - heading: Other companies that process data for us
+        items:
+          - Heroku (Salesforce) hosts the server and its database, in the United States.
+          - RevenueCat reports subscription status, as described above.
+          - An email delivery service sends the messages that confirm your address or reset your password, and for that it receives your email address.
+      - heading: Technical data
+        body:
+          - Like any server, ours sees the IP address of each request. It is used briefly to limit abuse and appears in server logs that are kept for a short time. We do not use it to identify or follow you.
+      - heading: How long data is kept, and how to delete it
+        body:
+          - Data is kept while the install or account exists. In the app, open Journey, then Account, then Delete account. This permanently removes the account and everything it wrote, namely progress, likes, comments and messages. You can also write to us from the address on your account and we will delete it for you.
+          - If you never created an account, uninstalling the app removes what is on the phone, and you can write to us to remove comments you posted.
+      - heading: Your rights
+        body:
+          - Depending on where you live (for example under the LGPD in Brazil or the GDPR in Europe) you may have the right to access, correct, export or delete your data, and to object to how it is used. Write to us and we will answer within 30 days.
+      - heading: Children
+        body:
+          - Selah is not directed at children under 13, and we do not knowingly collect their data. If you believe a child has created an account, write to us and we will remove it.
+      - heading: Changes to this policy
+        body:
+          - If this policy changes in a way that matters, the new version is published on this page with a new date before it takes effect.
+    contact:
+      heading: Contact
+      body: Questions and requests about your data can be sent to
+      fallback: Questions and requests about your data can be sent through the support contact on Selah's page in the App Store or Google Play.

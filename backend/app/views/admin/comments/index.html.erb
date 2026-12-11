@@ -1,0 +1,53 @@
+<% content_for :title, "Moderation · Selah" %>
+<% content_for :wide, true %>
+<h1>Moderation</h1>
+
+<nav class="admin-tabs" aria-label="Filter">
+  <% { "reported" => "Reported", "hidden" => "Hidden", "all" => "All" }.each do |filter, label| %>
+    <%= link_to admin_comments_path(filter: filter), class: ("is-on" if filter == @filter), "aria-current": (filter == @filter ? "page" : nil) do %>
+      <%= label %><% if @counts[filter].to_i.positive? %> <span><%= @counts[filter] %></span><% end %>
+    <% end %>
+  <% end %>
+</nav>
+
+<% if notice %><p class="admin-notice" role="status"><%= notice %></p><% end %>
+
+<% if @comments.empty? %>
+  <p class="admin-empty"><%= @filter == "reported" ? "Nothing reported. Comments that readers report appear here." : "No comments here." %></p>
+<% end %>
+
+<% @comments.each do |comment| %>
+  <% author = comment.device %>
+  <article class="admin-comment<%= " is-hidden" if comment.hidden_at %>">
+    <header>
+      <strong><%= comment.author_name %></strong>
+      <% if author.username %><span>@<%= author.username %></span><% end %>
+      <span><%= Verse.book_name(comment.book) rescue "Book #{comment.book}" %> <%= comment.chapter %>:<%= comment.verse %> · <%= comment.locale %></span>
+      <span><%= time_ago_in_words(comment.created_at) %> ago</span>
+      <% if comment.reports_count.positive? %><span class="admin-flag"><%= pluralize(comment.reports_count, "report") %></span><% end %>
+      <% if comment.hidden_at %><span class="admin-flag">hidden</span><% end %>
+      <% if author.banned? %><span class="admin-flag">author banned</span><% end %>
+    </header>
+    <p><%= simple_format(h(comment.body), {}, sanitize: false, wrapper_tag: "span") %></p>
+    <footer>
+      <% if comment.hidden_at || comment.reports_count.positive? %>
+        <%= button_to (comment.hidden_at ? "Restore" : "Keep (clear reports)"), restore_admin_comment_path(comment, filter: @filter) %>
+      <% end %>
+      <% unless comment.hidden_at %>
+        <%= button_to "Hide", hide_admin_comment_path(comment, filter: @filter) %>
+      <% end %>
+      <%= button_to "Delete", admin_comment_path(comment, filter: @filter), method: :delete, class: "is-danger",
+            form: { onsubmit: "return confirm('Delete this comment for good?')" } %>
+      <% if author.banned? %>
+        <%= button_to "Unban author", unban_admin_comment_path(comment, filter: @filter) %>
+      <% else %>
+        <%= button_to "Ban author", ban_admin_comment_path(comment, filter: @filter), class: "is-danger",
+              form: { onsubmit: "return confirm('Ban this author and hide everything they wrote?')" } %>
+      <% end %>
+    </footer>
+  </article>
+<% end %>
+
+<% if @more %>
+  <p><%= link_to "Older comments", admin_comments_path(filter: @filter, before: @comments.last.id) %></p>
+<% end %>

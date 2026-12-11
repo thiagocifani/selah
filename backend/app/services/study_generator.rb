@@ -13,8 +13,8 @@ class StudyGenerator
 
   DEFAULT_MODEL = "claude-opus-5-5".freeze
   MAX_TOKENS = 16_000
-  # Heroku cuts requests off at 30 seconds, so fail before the router does.
-  REQUEST_TIMEOUT = 25
+  # Studies are written by GenerateStudyJob, outside the request, so this can be generous.
+  REQUEST_TIMEOUT = 120
   FALLBACK_BETA = "server-side-fallback-2026-07-01".freeze
   LANGUAGES = { "en" => "English", "pt" => "Brazilian Portuguese", "es" => "Spanish" }.freeze
   ORIGINAL_LANGUAGES = %w[greek hebrew].freeze
@@ -182,7 +182,7 @@ class StudyGenerator
       betas: [ FALLBACK_BETA ],
       fallbacks: :default
     }
-    # Opus 5.5 defaults to medium effort; low keeps a study inside the request timeout.
+    # Opus 5.5 defaults to medium effort; low keeps the wait for a first study short.
     # Set ANTHROPIC_EFFORT=none for models that reject the effort parameter.
     effort = ENV.fetch("ANTHROPIC_EFFORT", "low")
     params[:output_config][:effort] = effort unless effort.blank? || effort == "none"

@@ -10,7 +10,8 @@ import { SheetHeader } from '@/components/sheet-header';
 import { UsernameForm } from '@/components/username-form';
 import { Colors, Fonts, MaxContentWidth, Ring, Spacing } from '@/constants/theme';
 import { findVerse } from '@/data/verses';
-import { type Person, searchUsers, sendVerse } from '@/lib/api';
+import { type Person, refusalKey, searchUsers, sendVerse } from '@/lib/api';
+import type { TKey } from '@/i18n';
 import { useStore } from '@/lib/store';
 
 const NOTE_MAX = 280;
@@ -28,6 +29,7 @@ export default function SendScreen() {
   const [to, setTo] = useState<Person | null>(null);
   const [note, setNote] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [refusal, setRefusal] = useState<TKey | null>(null);
 
   const needle = query.trim().replace(/^@/, '').toLowerCase();
   const searchable = needle.length >= 2;
@@ -58,7 +60,8 @@ export default function SendScreen() {
     try {
       await sendVerse(verse, to.username, note.trim(), locale);
       setStatus('sent');
-    } catch {
+    } catch (error) {
+      setRefusal(refusalKey(error));
       setStatus('error');
     }
   };
@@ -108,7 +111,7 @@ export default function SendScreen() {
                 accessibilityLabel={t('send_note')}
                 selectionColor={Colors.accent}
               />
-              {status === 'error' && <Text style={styles.error}>{t('send_error')}</Text>}
+              {status === 'error' && <Text style={styles.error}>{t(refusal ?? 'send_error')}</Text>}
               <PrimaryButton label={t('send_button')} disabled={status === 'sending'} onPress={send} />
             </>
           ) : (

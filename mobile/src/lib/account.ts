@@ -6,7 +6,7 @@ import type { Progress } from './game';
 
 /** The account as the server describes it (GET /me, PUT /sync, POST /session). */
 export type AccountSnapshot = {
-  device: { display_name: string | null; username: string | null; email: string | null };
+  device: { display_name: string | null; username: string | null; email: string | null; email_verified?: boolean };
   progress: {
     xp: number;
     verses_read: number;
@@ -32,6 +32,8 @@ export type Syncable = {
   displayName: string | null;
   username: string | null;
   email: string | null;
+  /** False until the reader opens the link sent to their address. */
+  emailVerified: boolean;
   entitlement: Entitlement;
 };
 
@@ -92,6 +94,7 @@ export function adoptAccount<S extends Syncable>(state: S, account: AccountSnaps
     displayName: account.device.display_name,
     username: account.device.username,
     email: account.device.email,
+    emailVerified: account.device.email_verified ?? false,
     entitlement,
   };
 }

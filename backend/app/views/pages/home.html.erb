@@ -145,7 +145,7 @@
 
 <footer class="footer">
   <p><%= t("landing.footer.translations") %></p>
-  <p>© <%= Date.current.year %> Selah</p>
+  <p><%= link_to t("privacy.title"), privacy_path(locale: I18n.locale) %> · © <%= Date.current.year %> Selah</p>
 </footer>
 
 <script>

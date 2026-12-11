@@ -3,6 +3,8 @@ module Api
     class MessagesController < BaseController
       PAGE = 50
 
+      before_action :reject_banned!, only: :create
+
       # GET /api/v1/messages?box=inbox|sent — newest first
       def index
         sent = params[:box] == "sent"
@@ -35,7 +37,10 @@ module Api
           recipient: recipient, book: params[:book], chapter: params[:chapter], verse: params[:verse],
           note: params[:note], created_at: Time.current
         )
-        return render json: { error: "invalid_params", details: message.errors.full_messages }, status: :unprocessable_entity unless message.valid?
+        unless message.valid?
+          return render json: { error: "blocked_words" }, status: :unprocessable_entity if blocked_words?(message)
+          return render json: { error: "invalid_params", details: message.errors.full_messages }, status: :unprocessable_entity
+        end
 
         # A blocked sender gets the same answer as anyone else, so a block is never revealed.
         message.save! unless recipient.blocked?(current_device)

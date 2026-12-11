@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
@@ -10,31 +11,70 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SheetHeader } from '@/components/sheet-header';
 import { Colors, Fonts, Gradients, MaxContentWidth, Spacing } from '@/constants/theme';
 import { PRICE, type TKey } from '@/i18n';
+import { privacyUrl } from '@/lib/api';
 import { accessStatus } from '@/lib/entitlement';
-import { purchases } from '@/lib/purchases';
+import { type Offer, purchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 
 const BENEFITS: TKey[] = ['benefit_1', 'benefit_2', 'benefit_3', 'benefit_4'];
+
+// Apple's standard licence agreement, which App Store subscriptions fall under unless the app publishes its own.
+const APPLE_TERMS = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 export default function PaywallScreen() {
   const { state, actions, now, t } = useStore();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<TKey | null>(null);
+  // undefined while the store is being asked, null when it could not be reached.
+  const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
   const status = accessStatus(state.entitlement, now);
-  const price = PRICE[state.locale];
   const active = status === 'trial' || status === 'subscribed';
-  const trialAvailable = status === 'none';
+  const trialAvailable = status === 'none' && offer?.trial === true;
+  const fallbackPrice = PRICE[state.locale];
+  const privacy = privacyUrl(state.locale);
+
+  useEffect(() => {
+    let cancelled = false;
+    purchases.offer(fallbackPrice).then((next) => {
+      if (!cancelled) setOffer(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fallbackPrice, attempt]);
 
   const purchase = async () => {
     setBusy(true);
+    setProblem(null);
     try {
-      await (trialAvailable ? actions.startTrial() : actions.subscribe());
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.back();
+      // False means the buyer closed the store sheet: stay here, say nothing.
+      if (await (trialAvailable ? actions.startTrial() : actions.subscribe())) {
+        if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        router.back();
+      }
+    } catch {
+      setProblem('paywall_error');
     } finally {
       setBusy(false);
     }
   };
+
+  const restore = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      if (await actions.restore()) router.back();
+      else setProblem('paywall_restore_none');
+    } catch {
+      setProblem('paywall_store_unavailable');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const terms: TKey = trialAvailable ? 'paywall_trial_terms' : status === 'none' ? 'paywall_plain_terms' : 'paywall_subscribe_terms';
 
   return (
     <View style={styles.screen}>
@@ -57,22 +97,59 @@ export default function PaywallScreen() {
 
           {active ? (
             <Text style={styles.terms}>{t('paywall_active')}</Text>
+          ) : offer === undefined ? (
+            <View style={styles.waiting}>
+              <ActivityIndicator color={Colors.accent} />
+            </View>
+          ) : offer === null ? (
+            <>
+              <Text style={styles.terms}>{t('paywall_store_unavailable')}</Text>
+              <PrimaryButton
+                label={t('retry')}
+                onPress={() => {
+                  setOffer(undefined);
+                  setAttempt((n) => n + 1);
+                }}
+              />
+            </>
           ) : (
             <>
               <PrimaryButton
-                label={trialAvailable ? t('paywall_trial_cta') : t('paywall_subscribe_cta', { price })}
+                label={trialAvailable ? t('paywall_trial_cta') : t('paywall_subscribe_cta', { price: offer.price })}
                 disabled={busy}
                 onPress={purchase}
               />
               <Text style={styles.terms}>
-                {t(trialAvailable ? 'paywall_trial_terms' : 'paywall_subscribe_terms', { price })}
+                {t(terms, { price: offer.price })}
+                {!purchases.isDemo && ` ${t('paywall_renews')}`}
               </Text>
-              <PressableScale style={styles.secondary} disabled={busy} onPress={actions.restore}>
+              {problem && (
+                <Text style={styles.problem} accessibilityLiveRegion="polite">
+                  {t(problem)}
+                </Text>
+              )}
+              <PressableScale style={styles.secondary} disabled={busy} accessibilityRole="button" onPress={restore}>
                 <Text style={styles.secondaryLabel}>{t('restore')}</Text>
               </PressableScale>
             </>
           )}
           {purchases.isDemo && <Text style={styles.demo}>{t('paywall_demo')}</Text>}
+
+          <View style={styles.legal}>
+            {privacy && (
+              <PressableScale style={styles.legalLink} accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(privacy)}>
+                <Text style={styles.legalLabel}>{t('privacy_policy')}</Text>
+              </PressableScale>
+            )}
+            {Platform.OS === 'ios' && (
+              <PressableScale
+                style={styles.legalLink}
+                accessibilityRole="link"
+                onPress={() => WebBrowser.openBrowserAsync(APPLE_TERMS)}>
+                <Text style={styles.legalLabel}>{t('terms_of_use')}</Text>
+              </PressableScale>
+            )}
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -100,4 +177,9 @@ const styles = StyleSheet.create({
   secondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   secondaryLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
   demo: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 17, textAlign: 'center', color: Colors.textTertiary },
+  problem: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, textAlign: 'center', color: Colors.flame },
+  waiting: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.four },
+  legalLink: { minHeight: 44, justifyContent: 'center' },
+  legalLabel: { fontFamily: Fonts.sans, fontSize: 13, color: Colors.textTertiary, textDecorationLine: 'underline' },
 });

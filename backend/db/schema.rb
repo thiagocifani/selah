@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -45,6 +45,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_150000) do
     t.datetime "updated_at", null: false
     t.index ["book", "chapter", "verse", "locale", "created_at"], name: "idx_on_book_chapter_verse_locale_created_at_620fb2e3f0"
     t.index ["device_id"], name: "index_comments_on_device_id"
+    t.index ["id"], name: "index_comments_reported", where: "(reports_count > 0)"
   end
 
   create_table "devices", force: :cascade do |t|
@@ -61,6 +62,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_150000) do
     t.string "username"
     t.string "email"
     t.string "password_digest"
+    t.datetime "email_verified_at"
+    t.datetime "banned_at"
     t.index ["email"], name: "index_devices_on_email", unique: true
     t.index ["public_id"], name: "index_devices_on_public_id", unique: true
     t.index ["revenuecat_user_id"], name: "index_devices_on_revenuecat_user_id", unique: true
@@ -118,6 +121,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_150000) do
     t.string "model"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "status", default: "ready", null: false
+    t.datetime "requested_at"
+    t.string "error"
     t.index ["book", "chapter", "verse", "locale"], name: "index_studies_on_book_and_chapter_and_verse_and_locale", unique: true
   end
 

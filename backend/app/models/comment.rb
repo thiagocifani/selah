@@ -14,8 +14,11 @@ class Comment < ApplicationRecord
   validates :locale, inclusion: { in: Device::LOCALES }
   validates :author_name, presence: true
   validates :body, presence: true, length: { maximum: MAX_LENGTH }
+  validate(on: :create) { errors.add(:body, :blocked) if WordFilter.blocked?(body) }
 
   scope :visible, -> { where(hidden_at: nil) }
+  scope :reported, -> { where(reports_count: 1..) }
+  scope :hidden, -> { where.not(hidden_at: nil) }
   scope :on_verse, ->(book, chapter, verse) { where(book: book, chapter: chapter, verse: verse) }
 
   # Records a report from `device` (once per device) and hides the comment at the threshold.

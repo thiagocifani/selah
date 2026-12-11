@@ -4,8 +4,9 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
-| `backend/` | Rails 8.1 API + landing page (`/pt`, `/es`, `/en`) + the PWA at `/app`. Deploys to Heroku. See `backend/README.md`. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial (RevenueCat), deep studies. PT / ES / EN. |
+| `backend/` | Rails 8.1 API + landing page and privacy policy (`/pt`, `/es`, `/en`) + the PWA at `/app` + moderation at `/admin`. Deploys to Heroku. See `backend/README.md`. |
+| `store/` | Images for the store listings: screenshots, banners and icons. Not part of any build (`.easignore`). |
 
 ## Run it
 
@@ -15,7 +16,8 @@ cd mobile && npx expo start     # then press i (needs Xcode) or a (needs Android
 cd backend && bin/rails server -p 3055   # API + landing page at /pt, /es, /en
 ```
 
-To point the app at the backend, copy `mobile/.env.example` to `mobile/.env`.
+To point the app at the backend, copy `mobile/.env.example` to `mobile/.env`. The Bible reader needs the Bible in
+the database: run `bin/rails bible:import` once (production has it).
 
 ## Web app (PWA)
 
@@ -37,31 +39,66 @@ cd mobile && npm test && npx tsc --noEmit && npx expo lint
 cd backend && bin/rails test && bin/rubocop
 ```
 
-## Not done yet
+## Before release
 
-- **Store billing.** `mobile/src/lib/purchases.ts` is a local simulation of the 7-day trial. Release needs a
-  RevenueCat implementation of the same interface, plus the subscription product (with a 7-day free
-  introductory offer) in App Store Connect and Google Play. The backend webhook for it already exists.
-- **Prices** in `mobile/src/i18n/index.ts` (`PRICE`) are placeholders.
-- **Deep studies** are bundled for John 3:16, Psalm 23:1 and Philippians 4:13. Every other verse is generated
-  by the backend with the Claude API on first request and cached. In production this runs on
-  `ANTHROPIC_MODEL=claude-sonnet-5-5` and took about 20s for one verse, close to Heroku's 30s request limit;
-  moving generation to a background job would remove that risk.
-- **The Bible reader needs the backend.** Chapters come from `GET /api/v1/chapters/...`; run `bin/rails bible:import`
-  once on each database (done locally: 1,189 chapters in all three translations).
-- **Moderation is minimal.** Comments are public. A comment is hidden after 3 reports, people can block
-  someone who sends them verses, and posting is rate limited; there is no admin screen or word filter yet.
-- **Accounts have no password recovery or email check.** An account is an email and password (bcrypt)
-  on top of the anonymous install; signing in on another phone restores streak, XP, saved verses,
-  chapters read, likes, comments, messages, `@username` and the trial start. Recovering a forgotten
-  password needs an email provider, which is not set up. All phones of an account share one token, so
-  there is no "sign out everywhere". Deleting the account (in the app) removes everything it wrote.
-- **A privacy policy** is now needed before store submission: the server stores emails.
-- **Native builds are configured but not built.** `mobile/eas.json` has development, preview (Android
-  APK) and production profiles pointing at the production API, and `expo prebuild` works for both
-  platforms. Nothing has been compiled or run on a device: this needs `eas init` and `eas build` on an
-  Expo account (plus an Apple Developer membership for iPhone), or a machine with Xcode / the Android
-  SDK. The bundle id `com.selahbible.app` is a placeholder until the first store submission.
+The code for everything below is in place; each item needs an account or a decision that only the owner has.
+
+- **Store billing.** Purchases go through RevenueCat (`mobile/src/lib/purchases-store.ts`) in any build that
+  carries a RevenueCat key; without one, and on the web, the app keeps the local demo (no money moves). To switch
+  it on: create the monthly subscription with a 7-day free introductory offer in App Store Connect and Google
+  Play, add both to a RevenueCat project under one entitlement named `plus` in the current offering, point
+  RevenueCat's webhook at `/webhooks/revenuecat` (see `backend/README.md`), then set
+  `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` for the build
+  (`eas env:create`, or the `env` block of a profile in `mobile/eas.json`) and build again.
+  The `development` and `preview` profiles already carry RevenueCat's Test Store key (`test_…`), which
+  simulates purchases on both platforms with no store account. The `production` profile has no key on
+  purpose: it needs the real `appl_…` and `goog_…` keys, and a build with a Test Store key must never be
+  submitted to a store.
+- **Prices** shown in a store build are the ones the store reports, in the buyer's currency. `PRICE` in
+  `mobile/src/i18n/index.ts` is only what the demo shows; keep it close to the real price.
+- **Email** (confirming an address, recovering a password) needs an SMTP provider: set `SMTP_ADDRESS`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD` and `MAIL_FROM` on Heroku. Until then the app says email is not available.
+- **Moderation screen** at `/admin`: set `ADMIN_PASSWORD` on Heroku (any username). Without it the screen
+  answers 404.
+- **Privacy policy** is published at `/pt/privacy`, `/es/privacy` and `/en/privacy` and linked from the app. Read
+  it once as the owner, and set `CONTACT_EMAIL` so it shows where to write. Apple also asks for terms of use:
+  the paywall links Apple's standard licence agreement on iPhone.
+- **Native builds.** An Android test APK was built with EAS (`preview` profile). Adding RevenueCat brought a new
+  native module, so build again after the changes are committed: `npx eas-cli@latest build -p android --profile
+  preview`. iPhone needs an Apple Developer membership. The bundle id `com.selahbible.app` is a placeholder
+  until the first store submission.
+- **The web app sells nothing.** In the PWA the paywall is the demo: it unlocks the three bundled studies on
+  that browser, and the server still refuses the rest. Selling on the web would need RevenueCat Web Billing.
+
+- **App Store screenshots** in `store/` are rendered from the web build (see below). Replace them with captures
+  from a real iPhone build before submitting; Apple expects screenshots of the app as it runs on the device.
+
+Known limits: all phones of an account share one token, so there is no "sign out everywhere" (changing the
+password does not sign other phones out); jobs run inside the web dyno, so a study being written when the dyno
+restarts is started again by the next request; throttles count per dyno.
+
+## Store listing images
+
+Everything is in Portuguese, Spanish and English (`pt`, `es`, `en`).
+
+| Files | Size | Use |
+| --- | --- | --- |
+| `store/screenshots/ios-6.9/<locale>/` | 1320 × 2868 | App Store, iPhone 6.9" (the only size required; the app does not declare iPad support) |
+| `store/screenshots/android/<locale>/` | 1080 × 2160 | Google Play, phone |
+| `store/icons/app-store-1024.png` | 1024 × 1024, no transparency | App Store Connect app icon |
+| `store/icons/google-play-512.png` | 512 × 512 | Google Play listing icon |
+| `store/banners/google-play-feature-1024x500-<locale>.png` | 1024 × 500 | Google Play feature graphic |
+| `store/banners/share-1200x630-<locale>.png` | 1200 × 630 | Link preview image (website, shared links) |
+| `store/banners/header-1500x500-<locale>.png` | 1500 × 500 | Header for social profiles or a web page |
+
+Each screenshot folder has six screens, numbered in upload order: feed, verse by mood, deep study, Bible book
+list, chapter, journey. The App Store has no header image, so the banners other than the Play feature graphic
+are for the web.
+
+How they were made: the PWA served by a local backend, opened in headless Chromium at each store's pixel size,
+with sample progress (12-day streak, 1,240 XP, Plus active) and a status bar drawn on top. They are not captures
+from a phone, so the tab bar differs from the native one. The icons are `mobile/assets/images/icon.png` resized,
+square, because each store applies its own mask. Redo the screenshots and banners when the design changes.
 
 ## Scripture text
 

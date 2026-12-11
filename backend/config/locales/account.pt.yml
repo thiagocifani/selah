@@ -1,0 +1,28 @@
+pt:
+  mail:
+    confirm:
+      subject: Confirme seu e-mail no Selah
+      body: Alguém, esperamos que você, criou uma conta no Selah com este endereço. Confirme para poder recuperar a senha se um dia esquecer.
+      button: Confirmar e-mail
+      footer: O link vale por 3 dias. Se você não criou esta conta, pode ignorar esta mensagem.
+    reset:
+      subject: Escolha uma nova senha do Selah
+      body: Recebemos um pedido para trocar a senha da sua conta no Selah.
+      button: Escolher nova senha
+      footer: O link vale por 30 minutos e só uma vez. Se você não pediu isso, ignore esta mensagem e sua senha continua a mesma.
+  links:
+    confirmed:
+      title: E-mail confirmado
+      body: Obrigado. Você já pode voltar para o app.
+    password_changed:
+      title: Senha alterada
+      body: Abra o Selah e entre com a nova senha. Os telefones que já estavam conectados continuam conectados.
+    expired:
+      title: Este link não funciona mais
+      body: Ele expirou ou já foi usado. Abra o Selah e peça um novo na tela da conta.
+    reset:
+      title: Escolha uma nova senha
+      body: Use pelo menos 8 caracteres.
+      placeholder: Nova senha
+      button: Salvar senha
+      error: A senha precisa ter de 8 a 72 caracteres.

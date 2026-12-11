@@ -32,6 +32,8 @@ module Api
           render json: { display_name: current_device.display_name, username: current_device.username }
         elsif current_device.errors.of_kind?(:username, :taken)
           render json: { error: "username_taken" }, status: :conflict
+        elsif blocked_words?(current_device)
+          render json: { error: "blocked_words" }, status: :unprocessable_entity
         else
           render json: { error: "invalid_params", details: current_device.errors.full_messages }, status: :unprocessable_entity
         end

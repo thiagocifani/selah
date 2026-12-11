@@ -1,0 +1,10 @@
+<% content_for :title, "#{t("links.reset.title")} · Selah" %>
+<h1><%= t("links.reset.title") %></h1>
+<p><%= t("links.reset.body") %></p>
+<%= form_with url: update_password_path, method: :patch do |form| %>
+  <%= form.hidden_field :token, value: @token %>
+  <%= form.password_field :password, required: true, minlength: 8, maxlength: 72, size: nil, autocomplete: "new-password",
+        autofocus: true, placeholder: t("links.reset.placeholder"), "aria-label": t("links.reset.placeholder") %>
+  <% if @error %><p class="plain-error" role="alert"><%= t("links.reset.error") %></p><% end %>
+  <%= form.submit t("links.reset.button") %>
+<% end %>

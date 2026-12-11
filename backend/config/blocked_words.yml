@@ -1,0 +1,76 @@
+# Words WordFilter refuses in comments, names, usernames and notes. Whole words only; accents,
+# capitals and plurals in -s are handled by the filter. Words that appear in Scripture itself
+# (in the translations the app uses) are deliberately left out, so people can quote and discuss them.
+en:
+  - fuck
+  - fucks
+  - fucked
+  - fucker
+  - fucking
+  - fuckin
+  - motherfucker
+  - motherfucking
+  - shit
+  - shitty
+  - bullshit
+  - bitch
+  - bitches
+  - cunt
+  - asshole
+  - pussy
+  - dickhead
+  - cocksucker
+  - wanker
+  - twat
+  - slut
+  - nigger
+  - nigga
+  - faggot
+  - fag
+  - retard
+  - retarded
+  - kike
+  - tranny
+pt:
+  - porra
+  - caralho
+  - merda
+  - puta
+  - puto
+  - putaria
+  - foda
+  - fodase
+  - foder
+  - fodido
+  - fdp
+  - cuzao
+  - buceta
+  - boceta
+  - viado
+  - viadinho
+  - bicha
+  - babaca
+  - otario
+  - otaria
+  - vagabunda
+  - piroca
+  - punheta
+es:
+  - mierda
+  - pendejo
+  - pendeja
+  - cabron
+  - cabrona
+  - joder
+  - jodete
+  - maricon
+  - marica
+  - culero
+  - gilipollas
+  - hijueputa
+  - hijoputa
+  - malparido
+  - malparida
+  - chingar
+  - chingada
+  - sudaca

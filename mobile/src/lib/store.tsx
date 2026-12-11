@@ -7,7 +7,7 @@ import { type Locale, pickLocale, type TKey, translate } from '@/i18n';
 
 import { adoptAccount, type AccountSnapshot, toSyncPayload } from './account';
 import * as api from './api';
-import { type Entitlement, initialEntitlement, withServerEntitlement } from './entitlement';
+import { type Entitlement, initialEntitlement, isPremium, withServerEntitlement } from './entitlement';
 import { dayKey, initialProgress, type Progress, type ReadEvents, recordRead } from './game';
 import { purchases } from './purchases';
 
@@ -26,6 +26,8 @@ export type AppState = {
   username: string | null;
   /** Set once this install has an account; progress then follows the person to any phone. */
   email: string | null;
+  /** False until the reader opens the confirmation link sent to that address. */
+  emailVerified: boolean;
   /** True while something changed here that the account has not received yet. */
   unsynced: boolean;
   entitlement: Entitlement;
@@ -41,9 +43,12 @@ type Actions = {
   toggleSaved(verseId: string): void;
   /** Marks a chapter as read; it earns XP like a verse, once per day. */
   markChapter(book: number, chapter: number): ReadEvents;
-  startTrial(): Promise<void>;
-  subscribe(): Promise<void>;
-  restore(): Promise<void>;
+  /** The three purchase actions resolve to whether Plus is active afterwards, and reject when the store fails. */
+  startTrial(): Promise<boolean>;
+  subscribe(): Promise<boolean>;
+  restore(): Promise<boolean>;
+  /** Asks the store what this buyer owns; on launch and after the account on this phone changes. */
+  refreshPurchases(): Promise<void>;
   /** Gives this install an email and password and uploads what it holds. */
   createAccount(email: string, password: string): Promise<api.AccountResult>;
   /** Signs in to an existing account and brings its progress to this phone. */
@@ -75,6 +80,7 @@ function defaults(): AppState {
     displayName: null,
     username: null,
     email: null,
+    emailVerified: false,
     unsynced: false,
     entitlement: initialEntitlement,
   };
@@ -129,9 +135,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       store(next.email ? { ...next, unsynced: true } : next);
       if (next.email) schedule();
     };
+    // Takes what a purchase (or the store, on launch) says. Says whether Plus is active now.
     const setEntitlement = (entitlement: Entitlement) => {
-      commit({ ...latest.current, entitlement });
-      setNow(Date.now());
+      if (entitlement !== latest.current.entitlement) {
+        commit({ ...latest.current, entitlement });
+        setNow(Date.now());
+      }
+      return isPremium(entitlement, Date.now());
     };
     return {
       setLocale: (locale) => commit({ ...latest.current, locale }),
@@ -162,11 +172,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       startTrial: async () => setEntitlement(await purchases.startTrial(latest.current.entitlement)),
       subscribe: async () => setEntitlement(await purchases.subscribe(latest.current.entitlement)),
       restore: async () => setEntitlement(await purchases.restore(latest.current.entitlement)),
+      refreshPurchases: async () => {
+        setEntitlement(await purchases.refresh(latest.current.entitlement));
+      },
       sync,
       createAccount: async (email, password) => {
         const result = await api.createAccount(email, password, latest.current.locale);
         if (result.ok) {
-          store({ ...latest.current, email: result.account.device.email, unsynced: true });
+          store({ ...latest.current, email: result.account.device.email, emailVerified: false, unsynced: true });
           await sync();
         }
         return result;
@@ -180,6 +193,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         } catch {
           adopt(result.account);
         }
+        // The store now answers for the account, which may already be subscribed.
+        if (!purchases.isDemo) setEntitlement(await purchases.refresh(latest.current.entitlement));
         return result;
       },
       signOut: async () => {
@@ -199,6 +214,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return true;
       },
     };
+  }, []);
+
+  // The store sells to the account on this phone, whichever it is when a purchase starts.
+  useEffect(() => {
+    purchases.setBuyer(() => api.publicId(latest.current.locale));
   }, []);
 
   useEffect(() => {
@@ -222,6 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setHydrated(true);
         actions.sync();
+        if (!purchases.isDemo) actions.refreshPurchases();
       });
     return () => {
       cancelled = true;

@@ -2,10 +2,21 @@
   "name": "selah-backend",
   "description": "API backend for Selah, a verse-at-a-time Bible reading app.",
   "stack": "heroku-24",
-  "buildpacks": [{ "url": "heroku/ruby" }],
-  "addons": [{ "plan": "heroku-postgresql:essential-0" }],
+  "buildpacks": [
+    {
+      "url": "heroku/ruby"
+    }
+  ],
+  "addons": [
+    {
+      "plan": "heroku-postgresql:essential-0"
+    }
+  ],
   "formation": {
-    "web": { "quantity": 1, "size": "basic" }
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
   },
   "env": {
     "RAILS_MASTER_KEY": {
@@ -16,7 +27,7 @@
       "required": false
     },
     "ANTHROPIC_MODEL": {
-      "description": "Claude model used for deep studies. Generation is synchronous and Heroku cuts requests at 30s; Opus timed out in production, Sonnet answered in about 20s.",
+      "description": "Claude model used for deep studies. They are written by a background job, so the 30s request limit no longer applies.",
       "value": "claude-sonnet-5-5",
       "required": false
     },
@@ -24,10 +35,55 @@
       "description": "Exact value RevenueCat sends in the Authorization header of its webhooks.",
       "generator": "secret"
     },
-    "RAILS_ENV": { "value": "production" },
-    "RACK_ENV": { "value": "production" },
-    "RAILS_LOG_LEVEL": { "value": "info", "required": false },
-    "RAILS_MAX_THREADS": { "value": "5", "required": false },
-    "WEB_CONCURRENCY": { "value": "2", "required": false }
+    "ADMIN_PASSWORD": {
+      "description": "Password of the moderation screen at /admin (HTTP Basic, any username). Without it the screen answers 404.",
+      "generator": "secret"
+    },
+    "SMTP_ADDRESS": {
+      "description": "SMTP server for account emails (confirm address, reset password). Without it those features answer 503.",
+      "required": false
+    },
+    "SMTP_PORT": {
+      "value": "587",
+      "required": false
+    },
+    "SMTP_USERNAME": {
+      "description": "SMTP user name.",
+      "required": false
+    },
+    "SMTP_PASSWORD": {
+      "description": "SMTP password or API key.",
+      "required": false
+    },
+    "MAIL_FROM": {
+      "description": "From address of account emails, for example \"Selah <no-reply@yourdomain.com>\". Must be a sender the SMTP provider has verified.",
+      "required": false
+    },
+    "APP_HOST": {
+      "description": "Host used in email links. Defaults to the Heroku app's host.",
+      "required": false
+    },
+    "CONTACT_EMAIL": {
+      "description": "Address shown in the privacy policy for questions about personal data.",
+      "required": false
+    },
+    "RAILS_ENV": {
+      "value": "production"
+    },
+    "RACK_ENV": {
+      "value": "production"
+    },
+    "RAILS_LOG_LEVEL": {
+      "value": "info",
+      "required": false
+    },
+    "RAILS_MAX_THREADS": {
+      "value": "5",
+      "required": false
+    },
+    "WEB_CONCURRENCY": {
+      "value": "2",
+      "required": false
+    }
   }
 }

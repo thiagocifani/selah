@@ -3,6 +3,8 @@ module Api
     class CommentsController < BaseController
       PAGE = 50
 
+      before_action :reject_banned!, only: :create
+
       # GET /api/v1/verses/:book/:chapter/:verse/comments?locale=pt&before=<id>
       # Newest first. Readers see the comments written in their own language.
       def index
@@ -22,6 +24,8 @@ module Api
         comment = current_device.comments.new(ref.merge(locale: locale, body: params[:body], author_name: current_device.display_name))
         if comment.save
           render json: { comment: comment_json(comment) }, status: :created
+        elsif blocked_words?(comment)
+          render json: { error: "blocked_words" }, status: :unprocessable_entity
         else
           render json: { error: "invalid_params", details: comment.errors.full_messages }, status: :unprocessable_entity
         end

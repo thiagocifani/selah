@@ -38,7 +38,8 @@ class DevicesTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_equal %w[chapters device entitlement progress saved], json.keys.sort
-    assert_equal({ "public_id" => device.public_id, "display_name" => nil, "username" => nil, "email" => nil, "locale" => "es", "platform" => "ios",
+    assert_equal({ "public_id" => device.public_id, "display_name" => nil, "username" => nil, "email" => nil, "email_verified" => false, "locale" => "es",
+                   "platform" => "ios",
                    "created_at" => device.created_at.iso8601 }, json["device"])
     assert_equal true, json["entitlement"]["premium"]
     assert_equal device.premium_until.iso8601, json["entitlement"]["premium_until"]
