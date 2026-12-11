@@ -1,4 +1,8 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import light from 'expo-symbols/androidWeights/light';
+
+// One light stroke everywhere: icons should sit quietly next to the text.
+const WEIGHT = { ios: 'light', android: light } as const;
 
 const ICONS = {
   flame: { ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' },
@@ -13,6 +17,19 @@ const ICONS = {
   star: { ios: 'star.fill', android: 'star', web: 'star' },
   today: { ios: 'sun.max.fill', android: 'wb_sunny', web: 'wb_sunny' },
   bible: { ios: 'text.book.closed.fill', android: 'auto_stories', web: 'auto_stories' },
+  heart: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' },
+  heartFill: { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
+  comment: { ios: 'bubble.left', android: 'chat_bubble_outline', web: 'chat_bubble_outline' },
+  flag: { ios: 'flag', android: 'flag', web: 'flag' },
+  trash: { ios: 'trash', android: 'delete', web: 'delete' },
+  send: { ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' },
+  camera: { ios: 'camera.viewfinder', android: 'photo_camera', web: 'photo_camera' },
+  mood: { ios: 'face.smiling', android: 'mood', web: 'mood' },
+  more: { ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' },
+  chevron: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  plane: { ios: 'paperplane', android: 'send', web: 'send' },
+  inbox: { ios: 'tray', android: 'inbox', web: 'inbox' },
+  block: { ios: 'hand.raised', android: 'block', web: 'block' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
   journey: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
@@ -21,5 +38,5 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color: string }) {
-  return <SymbolView name={ICONS[name]} size={size} tintColor={color} />;
+  return <SymbolView name={ICONS[name]} size={size} tintColor={color} weight={WEIGHT} />;
 }

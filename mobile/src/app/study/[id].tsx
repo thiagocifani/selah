@@ -105,7 +105,7 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
       <Section title={t('study_summary')}>
         <Text style={styles.lead}>{study.summary}</Text>
       </Section>
-      <Section title={t('study_historical')}>
+      <Section title={t('study_historical')} tint="cool">
         <Text style={styles.paragraph}>{study.historical_context}</Text>
       </Section>
       <Section title={t('study_literary')}>
@@ -143,16 +143,16 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
           </Text>
         ))}
       </Section>
-      <Section title={t('study_application')}>
+      <Section title={t('study_application')} tint="warm">
         <Text style={styles.paragraph}>{study.application}</Text>
       </Section>
     </View>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, tint, children }: { title: string; tint?: 'cool' | 'warm'; children: React.ReactNode }) {
   return (
-    <View style={styles.section}>
+    <View style={[styles.section, tint && styles.tinted, tint === 'cool' && styles.cool, tint === 'warm' && styles.warm]}>
       <Text style={styles.sectionTitle}>{title}</Text>
       {children}
     </View>
@@ -162,7 +162,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const body = { fontFamily: Fonts.sans, fontSize: 16, lineHeight: 25, color: Colors.text } as const;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.surface },
+  screen: { flex: 1, backgroundColor: Colors.background },
   content: { paddingHorizontal: Spacing.four, alignItems: 'center' },
   column: { width: '100%', maxWidth: MaxContentWidth },
   reference: {
@@ -176,11 +176,22 @@ const styles = StyleSheet.create({
   },
   verse: { fontFamily: Fonts.serif, fontSize: 24, lineHeight: 33, letterSpacing: -0.2, color: Colors.text },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: Colors.hairline, marginVertical: Spacing.four },
-  sections: { gap: Spacing.five },
+  sections: { gap: Spacing.four },
   section: { gap: Spacing.two },
-  sectionTitle: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '700', color: Colors.textSecondary },
+  // Context and application sit on a tint, so the long read has places to rest.
+  tinted: { padding: Spacing.three, borderRadius: 16 },
+  cool: { backgroundColor: '#EFF4FB' },
+  warm: { backgroundColor: '#FBF2EC' },
+  sectionTitle: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 1.3,
+    textTransform: 'uppercase',
+    color: Colors.textTertiary,
+  },
   lead: { fontFamily: Fonts.serif, fontSize: 19, lineHeight: 28, color: Colors.text },
-  paragraph: { ...body, color: Colors.textSecondary },
+  paragraph: { fontFamily: Fonts.serif, fontSize: 18, lineHeight: 28, color: Colors.text },
   word: { gap: Spacing.one, paddingVertical: Spacing.two },
   wordHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Spacing.two },
   wordOriginal: { fontFamily: Fonts.serif, fontSize: 22, color: Colors.text },

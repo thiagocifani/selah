@@ -70,7 +70,7 @@ export default function JourneyScreen() {
           <Stat icon="flame" tint={Colors.flame} value={effectiveStreak(progress, today)} label={t('stat_streak')} />
           <Stat icon="star" tint={Colors.accent} value={progress.longestStreak} label={t('stat_best')} />
           <Stat icon="book" tint={Colors.text} value={progress.versesRead} label={t('stat_verses')} />
-          <Stat icon="snow" tint="#8EC5E8" value={progress.streakFreezes} label={t('stat_freezes')} />
+          <Stat icon="snow" tint="#3E86B8" value={progress.streakFreezes} label={t('stat_freezes')} />
         </View>
         <Text style={styles.caption}>{t('freeze_hint')}</Text>
 
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.overlay,
   },
-  dotPartial: { backgroundColor: 'rgba(232,194,122,0.35)' },
+  dotPartial: { backgroundColor: 'rgba(138,90,18,0.30)' },
   dotMet: { backgroundColor: Colors.accent },
   weekLabel: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textTertiary },
   weekToday: { color: Colors.text },
@@ -249,11 +249,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 22,
     justifyContent: 'center',
-    backgroundColor: Colors.accent,
-    backgroundImage: Gradients.accent,
+    backgroundColor: Colors.overlay,
     marginTop: Spacing.one,
   },
-  premiumButtonLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '700', color: Colors.onAccent },
+  premiumButtonLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '500', color: Colors.text },
   segments: {
     flexDirection: 'row',
     gap: 4,
@@ -269,7 +268,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segmentSelected: { backgroundColor: Colors.accent },
+  segmentSelected: { backgroundColor: Colors.surfaceRaised, boxShadow: `${Ring}, 0 1px 3px rgba(0,0,0,0.08)` },
   segmentLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
-  segmentLabelSelected: { color: Colors.onAccent },
+  segmentLabelSelected: { color: Colors.text },
 });

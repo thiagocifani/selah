@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeInUp, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Lift, RingAccent, Spacing } from '@/constants/theme';
 
 import { Icon } from './icon';
 
@@ -39,7 +39,7 @@ const styles = StyleSheet.create({
     paddingRight: 20,
     borderRadius: 20,
     backgroundColor: Colors.surfaceRaised,
-    boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.30), 0 12px 32px rgba(0,0,0,0.45)',
+    boxShadow: `${RingAccent}, ${Lift}`,
   },
   badge: {
     width: 40,

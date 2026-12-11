@@ -18,12 +18,18 @@ export type AppState = {
   saved: string[];
   /** Chapters marked as read, as "book-chapter". */
   chapters: string[];
+  /** Public name shown on this person's comments; null until they choose one. */
+  displayName: string | null;
+  /** Unique handle friends use to send this person a verse; null until they choose one. */
+  username: string | null;
   entitlement: Entitlement;
 };
 
 type Actions = {
   setLocale(locale: Locale): void;
   setDailyGoal(goal: number): void;
+  setDisplayName(name: string): void;
+  setUsername(username: string): void;
   /** Counts a verse as read today and reports what that unlocked. */
   read(verseId: string): ReadEvents;
   toggleSaved(verseId: string): void;
@@ -50,6 +56,8 @@ function defaults(): AppState {
     progress: initialProgress,
     saved: [],
     chapters: [],
+    displayName: null,
+    username: null,
     entitlement: initialEntitlement,
   };
 }
@@ -75,6 +83,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       setLocale: (locale) => commit({ ...latest.current, locale }),
       setDailyGoal: (dailyGoal) => commit({ ...latest.current, dailyGoal }),
+      setDisplayName: (displayName) => commit({ ...latest.current, displayName }),
+      setUsername: (username) => commit({ ...latest.current, username }),
       read: (verseId) => {
         const s = latest.current;
         const { progress, events } = recordRead(s.progress, verseId, dayKey(new Date()), s.dailyGoal);

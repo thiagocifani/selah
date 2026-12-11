@@ -1,63 +1,107 @@
 <% content_for :title, t("landing.title") %>
 <% content_for :head do %>
   <meta name="description" content="<%= t("landing.description") %>">
-  <meta name="theme-color" content="#09090b">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
   <% PagesController::LOCALES.each do |code| %>
     <link rel="alternate" hreflang="<%= code %>" href="<%= localized_home_url(locale: code) %>">
   <% end %>
 <% end %>
+<%
+  # Line icons, drawn on a 24px grid with one stroke weight. The paths are constants, never user input.
+  svg = ->(paths, cls = "ico") {
+    %(<svg class="#{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">#{paths}</svg>).html_safe
+  }
+  ico = {
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    comment: '<path d="M5 5h14v10h-9l-5 4z"/>',
+    plane: '<path d="M4 4.5 20.5 12 4 19.5 7 12z"/>',
+    camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3"/>',
+    share: '<circle cx="6" cy="12" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="m7.8 11 8.4-4M7.8 13l8.4 4"/>',
+    bookmark: '<path d="M7 4h10v16l-5-4-5 4z"/>',
+    inbox: '<path d="M4 13 6.5 5h11L20 13v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
+    flame: '<path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 2 1.5 2.5 2 2.5C11 8 10.5 5 12 3z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    book: '<path d="M12 7C10 5.5 7 5 4 5.5v12c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-12C17 5 14 5.5 12 7z"/><path d="M12 7v12"/>',
+    bars: '<path d="M6 20v-6M12 20V6M18 20v-9"/>',
+    more: '<circle cx="6" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18" cy="12" r=".6"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
+    shelf: '<path d="M5 4h4v16H5zM10 4h4v16h-4zM15.3 5.2l3.5-.8 3 14.6-3.5.8z"/>'
+  }
+  features = { scroll: :up, streak: :flame, freeze: :snow, study: :book, community: :comment, bible: :shelf }
+  mark = '<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#141416"/><path d="M248 200C216 172 168 164 122 178V338C168 326 216 332 248 358Z" fill="#FAF8F3"/><path d="M264 200C296 172 344 164 390 178V338C344 326 296 332 264 358Z" fill="#FAF8F3"/><circle cx="256" cy="128" r="26" fill="#D9A441"/></svg>'.html_safe
+%>
+<%# Motion is opt-in: without JavaScript every block is simply visible. %>
+<script>document.documentElement.classList.add("js")</script>
 
 <header class="nav">
-  <a class="brand" href="<%= localized_home_path(locale: I18n.locale) %>">Selah</a>
-  <nav class="langs" aria-label="Language">
-    <% { "pt" => "Português", "es" => "Español", "en" => "English" }.each do |code, name| %>
-      <%= link_to code.upcase, localized_home_path(locale: code), lang: code, title: name,
-                  "aria-current": (I18n.locale.to_s == code ? "page" : nil) %>
-    <% end %>
-  </nav>
+  <a class="brand" href="<%= localized_home_path(locale: I18n.locale) %>"><%= mark %><span>Selah</span></a>
+  <div class="nav-end">
+    <nav class="langs" aria-label="Language">
+      <% { "pt" => "Português", "es" => "Español", "en" => "English" }.each do |code, name| %>
+        <%= link_to code.upcase, localized_home_path(locale: code), lang: code, title: name,
+                    "aria-current": (I18n.locale.to_s == code ? "page" : nil) %>
+      <% end %>
+    </nav>
+    <a class="button button-small" href="/app"><%= t("landing.nav_open") %></a>
+  </div>
 </header>
 
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <h1><%= t("landing.hero.title") %></h1>
-      <p class="lead"><%= t("landing.hero.body") %></p>
-      <div class="cta">
+      <p class="badge rise" style="--i:0"><span class="badge-dot"></span><%= t("landing.badge") %></p>
+      <h1 class="rise" style="--i:1"><%= t("landing.hero.title") %></h1>
+      <p class="lead rise" style="--i:2"><%= t("landing.hero.body") %></p>
+      <div class="cta rise" style="--i:3">
         <a class="button" href="/app"><%= t("landing.open_app") %></a>
         <p class="soon"><%= t("landing.soon") %></p>
       </div>
     </div>
 
-    <div class="phone" aria-hidden="true">
-      <div class="phone-top">
-        <span class="pill">
-          <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.5 2 1.5 2.5 2 2.500C11 8 10.5 5 12 2z"/></svg>
-          12
-        </span>
-        <span class="goal">
-          <span><%= t("landing.phone.goal") %></span>
-          <span class="track"><span class="fill"></span></span>
-        </span>
-      </div>
-      <div class="phone-verse">
-        <p class="mark">“</p>
-        <p class="verse"><%= t("landing.phone.verse") %></p>
-        <p class="reference"><%= t("landing.phone.reference") %></p>
-      </div>
-      <div class="phone-actions">
-        <span class="round"></span>
-        <span class="round"></span>
-        <span class="deeper"><%= t("landing.phone.deeper") %></span>
+    <div class="stage rise" style="--i:2" aria-hidden="true">
+      <div class="phone">
+        <div class="screen">
+          <div class="island"></div>
+          <div class="p-top">
+            <span class="p-stat p-flame"><%= svg.(ico[:flame]) %>12</span>
+            <span class="p-stat"><i class="p-track"><b></b></i>3/5</span>
+            <span class="p-icons"><%= svg.(ico[:heart]) %><%= svg.(ico[:inbox]) %><%= svg.(ico[:bookmark]) %></span>
+          </div>
+          <div class="p-verses">
+            <% t("landing.phone.verses").each_with_index do |verse, index| %>
+              <figure class="p-verse<%= " is-on" if index.zero? %>">
+                <blockquote><%= verse[:text] %></blockquote>
+                <figcaption><%= verse[:reference] %></figcaption>
+              </figure>
+            <% end %>
+          </div>
+          <div class="p-rail">
+            <%= svg.(ico[:heart]) %><%= svg.(ico[:comment]) %><%= svg.(ico[:plane]) %><%= svg.(ico[:camera]) %><%= svg.(ico[:share]) %>
+          </div>
+          <div class="p-tabs">
+            <% [ :sun, :book, :bars ].zip(t("landing.phone.tabs")).each_with_index do |(name, label), index| %>
+              <span class="<%= "is-on" if index.zero? %>"><%= svg.(ico[name]) %><%= label %></span>
+            <% end %>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
+  <section class="stats reveal">
+    <% t("landing.stats").each do |stat| %>
+      <p><strong><%= stat[:value] %></strong><span><%= stat[:label] %></span></p>
+    <% end %>
+  </section>
+
   <section class="section">
-    <h2><%= t("landing.features.heading") %></h2>
+    <h2 class="reveal"><%= t("landing.features.heading") %></h2>
     <div class="features">
-      <% %w[scroll streak freeze study].each do |key| %>
-        <article class="feature">
+      <% features.each_with_index do |(key, icon), index| %>
+        <article class="feature reveal" style="--i:<%= index % 3 %>">
+          <span class="feature-icon"><%= svg.(ico[icon]) %></span>
           <h3><%= t("landing.features.#{key}.title") %></h3>
           <p><%= t("landing.features.#{key}.body") %></p>
         </article>
@@ -66,31 +110,34 @@
   </section>
 
   <section class="section">
-    <h2><%= t("landing.plus.heading") %></h2>
+    <h2 class="reveal"><%= t("landing.plus.heading") %></h2>
     <div class="plans">
-      <article class="plan">
+      <article class="plan reveal" style="--i:0">
         <h3><%= t("landing.plus.free_title") %></h3>
         <ul><% t("landing.plus.free_items").each do |item| %><li><%= item %></li><% end %></ul>
       </article>
-      <article class="plan plan-plus">
+      <article class="plan plan-plus reveal" style="--i:1">
         <h3><%= t("landing.plus.plus_title") %></h3>
         <ul><% t("landing.plus.plus_items").each do |item| %><li><%= item %></li><% end %></ul>
       </article>
     </div>
-    <p class="trial"><%= t("landing.plus.trial") %></p>
+    <p class="trial reveal"><%= t("landing.plus.trial") %></p>
   </section>
 
   <section class="section faq">
-    <h2><%= t("landing.faq.heading") %></h2>
-    <% t("landing.faq.items").each do |item| %>
-      <details>
-        <summary><%= item[:q] %></summary>
-        <p><%= item[:a] %></p>
-      </details>
-    <% end %>
+    <h2 class="reveal"><%= t("landing.faq.heading") %></h2>
+    <div class="reveal">
+      <% t("landing.faq.items").each do |item| %>
+        <details>
+          <summary><%= item[:q] %></summary>
+          <p><%= item[:a] %></p>
+        </details>
+      <% end %>
+    </div>
   </section>
 
-  <section class="closing">
+  <section class="closing reveal">
+    <%= mark %>
     <h2><%= t("landing.closing") %></h2>
     <a class="button" href="/app"><%= t("landing.open_app") %></a>
   </section>
@@ -100,3 +147,34 @@
   <p><%= t("landing.footer.translations") %></p>
   <p>© <%= Date.current.year %> Selah</p>
 </footer>
+
+<script>
+  (() => {
+    // Sections rise once, the first time they come into view.
+    const blocks = document.querySelectorAll(".reveal");
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      }, { rootMargin: "0px 0px -8% 0px" });
+      blocks.forEach((block) => io.observe(block));
+    } else {
+      blocks.forEach((block) => block.classList.add("in"));
+    }
+
+    // The phone turns to the next verse every few seconds, the way the feed does.
+    const verses = [...document.querySelectorAll(".p-verse")];
+    if (verses.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let current = 0;
+      setInterval(() => {
+        if (document.hidden) return;
+        verses[current].classList.remove("is-on");
+        current = (current + 1) % verses.length;
+        verses[current].classList.add("is-on");
+      }, 4200);
+    }
+  })();
+</script>

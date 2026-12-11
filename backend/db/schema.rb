@@ -10,10 +10,42 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_103553) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
+
+  create_table "blocks", force: :cascade do |t|
+    t.bigint "device_id", null: false
+    t.bigint "blocked_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["blocked_id"], name: "index_blocks_on_blocked_id"
+    t.index ["device_id", "blocked_id"], name: "index_blocks_on_device_id_and_blocked_id", unique: true
+  end
+
+  create_table "comment_reports", force: :cascade do |t|
+    t.bigint "comment_id", null: false
+    t.bigint "device_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["comment_id", "device_id"], name: "index_comment_reports_on_comment_id_and_device_id", unique: true
+    t.index ["device_id"], name: "index_comment_reports_on_device_id"
+  end
+
+  create_table "comments", force: :cascade do |t|
+    t.bigint "device_id", null: false
+    t.integer "book", null: false
+    t.integer "chapter", null: false
+    t.integer "verse", null: false
+    t.string "locale", null: false
+    t.string "author_name", null: false
+    t.text "body", null: false
+    t.integer "reports_count", default: 0, null: false
+    t.datetime "hidden_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book", "chapter", "verse", "locale", "created_at"], name: "idx_on_book_chapter_verse_locale_created_at_620fb2e3f0"
+    t.index ["device_id"], name: "index_comments_on_device_id"
+  end
 
   create_table "devices", force: :cascade do |t|
     t.string "token", null: false
@@ -25,9 +57,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_103553) do
     t.datetime "trial_started_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "display_name"
+    t.string "username"
     t.index ["public_id"], name: "index_devices_on_public_id", unique: true
     t.index ["revenuecat_user_id"], name: "index_devices_on_revenuecat_user_id", unique: true
     t.index ["token"], name: "index_devices_on_token", unique: true
+    t.index ["username"], name: "index_devices_on_username", unique: true
+  end
+
+  create_table "likes", force: :cascade do |t|
+    t.bigint "device_id", null: false
+    t.integer "book", null: false
+    t.integer "chapter", null: false
+    t.integer "verse", null: false
+    t.datetime "created_at", null: false
+    t.index ["book", "chapter", "verse"], name: "index_likes_on_book_and_chapter_and_verse"
+    t.index ["device_id", "book", "chapter", "verse"], name: "index_likes_on_device_id_and_book_and_chapter_and_verse", unique: true
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.bigint "sender_id", null: false
+    t.bigint "recipient_id", null: false
+    t.integer "book", null: false
+    t.integer "chapter", null: false
+    t.integer "verse", null: false
+    t.string "note"
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
+    t.index ["recipient_id", "id"], name: "index_messages_on_recipient_id_and_id"
+    t.index ["sender_id"], name: "index_messages_on_sender_id"
   end
 
   create_table "progresses", force: :cascade do |t|
@@ -68,5 +126,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_103553) do
     t.index ["translation", "book", "chapter", "verse"], name: "index_verses_on_translation_and_book_and_chapter_and_verse", unique: true
   end
 
+  add_foreign_key "blocks", "devices", column: "blocked_id", on_delete: :cascade
+  add_foreign_key "blocks", "devices", on_delete: :cascade
+  add_foreign_key "comment_reports", "comments", on_delete: :cascade
+  add_foreign_key "comment_reports", "devices", on_delete: :cascade
+  add_foreign_key "comments", "devices", on_delete: :cascade
+  add_foreign_key "likes", "devices", on_delete: :cascade
+  add_foreign_key "messages", "devices", column: "recipient_id", on_delete: :cascade
+  add_foreign_key "messages", "devices", column: "sender_id", on_delete: :cascade
   add_foreign_key "progresses", "devices", on_delete: :cascade
 end

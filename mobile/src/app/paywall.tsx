@@ -80,7 +80,7 @@ export default function PaywallScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: Colors.surface, backgroundImage: Gradients.sheet },
+  screen: { flex: 1, backgroundColor: Colors.background, backgroundImage: Gradients.sheet },
   content: { paddingHorizontal: Spacing.four, alignItems: 'center' },
   column: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
   title: { fontFamily: Fonts.serif, fontSize: 36, lineHeight: 42, letterSpacing: -0.6, color: Colors.text },

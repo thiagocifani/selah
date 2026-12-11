@@ -6,6 +6,25 @@ Rails.application.routes.draw do
     namespace :v1 do
       resources :devices, only: :create
       get "me", to: "devices#show"
+      patch "me", to: "devices#update"
+
+      # Community: likes and public comments on a verse.
+      get "social", to: "social#index"
+      scope "verses/:book/:chapter/:verse", constraints: { book: /\d+/, chapter: /\d+/, verse: /\d+/ } do
+        put "like", to: "likes#create"
+        delete "like", to: "likes#destroy"
+        get "comments", to: "comments#index"
+        post "comments", to: "comments#create"
+      end
+      # Verses sent from one person to another.
+      get "users", to: "users#index"
+      get "messages", to: "messages#index"
+      post "messages", to: "messages#create"
+      post "messages/read", to: "messages#read"
+      post "messages/:id/block", to: "messages#block", constraints: { id: /\d+/ }
+
+      delete "comments/:id", to: "comments#destroy", constraints: { id: /\d+/ }
+      post "comments/:id/report", to: "comments#report", constraints: { id: /\d+/ }
       put "progress", to: "progress#update"
       get "chapters/:translation/:book/:chapter", to: "chapters#show", as: :chapter,
           constraints: { book: /\d+/, chapter: /\d+/ }

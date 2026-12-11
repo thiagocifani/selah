@@ -15,10 +15,9 @@ import { GoalToast } from "@/components/goal-toast";
 import { VerseCard } from "@/components/verse-card";
 import {
   BottomTabInset,
-  CardBackgrounds,
-  Colors,
   Fonts,
   MaxContentWidth,
+  Colors,
   Spacing,
 } from "@/constants/theme";
 import { type Verse, VERSES } from "@/data/verses";
@@ -30,6 +29,13 @@ import {
   XP_GOAL_BONUS,
   XP_PER_VERSE,
 } from "@/lib/game";
+import { apiConfigured } from "@/lib/api";
+import {
+  loadSocial,
+  toggleLike,
+  useSocial,
+  useUnreadMessages,
+} from "@/lib/social";
 import { useStore } from "@/lib/store";
 
 type Item = Verse | { id: "end" };
@@ -51,6 +57,15 @@ export default function FeedScreen() {
     () => [...dailyOrder(VERSES, today), { id: "end" }],
     [today],
   );
+
+  const social = useSocial();
+  const unread = useUnreadMessages();
+  // The card filling the screen; its verse is at full strength, its neighbours rest.
+  const [active, setActive] = useState(0);
+  const locale = state.locale;
+  useEffect(() => {
+    if (apiConfigured && hydrated) loadSocial(VERSES.map((v) => v.id), locale);
+  }, [hydrated, locale]);
 
   useEffect(() => {
     if (!toast) return;
@@ -82,10 +97,13 @@ export default function FeedScreen() {
 
   const labels = useMemo(
     () => ({
-      save: t("save"),
-      saved: t("saved"),
       share: t("share"),
-      deeper: t("go_deeper"),
+      more: t("more"),
+      like: t("like"),
+      unlike: t("unlike"),
+      comments: t("comments"),
+      send: t("send_verse"),
+      snapshot: t("snapshot"),
     }),
     [t],
   );
@@ -95,8 +113,22 @@ export default function FeedScreen() {
       message: `“${verse.text[state.locale]}”\n— ${verse.ref[state.locale]}`,
     }).catch(() => {});
   };
-  const onStudy = (id: string) =>
-    router.push({ pathname: "/study/[id]", params: { id } });
+  const onLike = (verse: Verse) => {
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    toggleLike(verse, state.locale);
+  };
+  const onComments = (id: string) =>
+    router.push({ pathname: "/comments/[id]", params: { id } });
+  const onSend = (id: string) =>
+    router.push({ pathname: "/send/[id]", params: { id } });
+  const onSnapshot = (id: string) =>
+    router.push({ pathname: "/snapshot/[id]", params: { id } });
+  const onMenu = (id: string) =>
+    router.push({ pathname: "/verse/[id]", params: { id } });
+
+  const current = items[active];
+  const currentId = current && current.id !== "end" ? current.id : null;
+  const currentSaved = currentId !== null && state.saved.includes(currentId);
 
   const readToday = readOn(state.progress, today);
   const goalMet = readToday >= state.dailyGoal;
@@ -121,12 +153,16 @@ export default function FeedScreen() {
                 verse={item as Verse}
                 locale={state.locale}
                 height={height}
-                background={CardBackgrounds[index % CardBackgrounds.length]}
-                saved={state.saved.includes(item.id)}
+                active={index === active}
+                social={social[item.id]}
+                community={apiConfigured}
                 labels={labels}
-                onToggleSaved={actions.toggleSaved}
+                onLike={onLike}
+                onComments={onComments}
+                onSend={onSend}
+                onSnapshot={onSnapshot}
                 onShare={onShare}
-                onStudy={onStudy}
+                onMenu={onMenu}
               />
             )
           }
@@ -136,6 +172,11 @@ export default function FeedScreen() {
             index,
           })}
           pagingEnabled
+          scrollEventThrottle={32}
+          onScroll={(e) => {
+            const index = Math.round(e.nativeEvent.contentOffset.y / height);
+            if (index !== active) setActive(index);
+          }}
           decelerationRate="fast"
           showsVerticalScrollIndicator={false}
           viewabilityConfig={VIEWABILITY}
@@ -149,10 +190,29 @@ export default function FeedScreen() {
         streak={effectiveStreak(state.progress, today)}
         readToday={readToday}
         goal={state.dailyGoal}
+        inbox={
+          apiConfigured
+            ? {
+                unread,
+                label: t("inbox"),
+                onPress: () => router.push("/inbox"),
+              }
+            : undefined
+        }
         label={
           goalMet
             ? t("goal_done")
             : t("goal_progress", { n: readToday, goal: state.dailyGoal })
+        }
+        library={{ label: t("library"), onPress: () => router.push("/library") }}
+        bookmark={
+          currentId
+            ? {
+                saved: currentSaved,
+                label: currentSaved ? t("saved") : t("save"),
+                onPress: () => actions.toggleSaved(currentId),
+              }
+            : undefined
         }
       />
       {toast && (

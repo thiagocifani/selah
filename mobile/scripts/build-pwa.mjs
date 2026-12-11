@@ -17,11 +17,11 @@ execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear'], {
 
 const HEAD = `
     <link rel="manifest" href="/app/manifest.json" />
-    <meta name="theme-color" content="#09090b" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Selah" />
     <link rel="apple-touch-icon" href="/app/icons/icon-180.png" />
     <script>

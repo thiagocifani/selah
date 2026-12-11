@@ -21,6 +21,23 @@ class Rack::Attack
     bearer.call(req) if req.get? && req.path.match?(STUDY_PATH)
   end
 
+  # Community writes: enough for a person, too few for a script.
+  throttle("comments/token", limit: 20, period: 1.hour) do |req|
+    bearer.call(req) if req.post? && req.path.match?(%r{\A/api/v1/verses/\d+/\d+/\d+/comments\z})
+  end
+
+  throttle("messages/token", limit: 30, period: 1.hour) do |req|
+    bearer.call(req) if req.post? && req.path == "/api/v1/messages"
+  end
+
+  throttle("users/token", limit: 120, period: 1.hour) do |req|
+    bearer.call(req) if req.get? && req.path == "/api/v1/users"
+  end
+
+  throttle("likes/token", limit: 300, period: 1.hour) do |req|
+    bearer.call(req) if (req.put? || req.delete?) && req.path.end_with?("/like")
+  end
+
   self.throttled_responder = lambda do |request|
     match = request.env["rack.attack.match_data"] || {}
     retry_after = (match[:period].to_i - (match[:epoch_time].to_i % [ match[:period].to_i, 1 ].max)).to_s

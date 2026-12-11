@@ -4,7 +4,7 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, 7-day trial, deep studies. PT / ES / EN. |
 | `backend/` | Rails 8.1 API + landing page (`/pt`, `/es`, `/en`) + the PWA at `/app`. Deploys to Heroku. See `backend/README.md`. |
 
 ## Run it
@@ -49,7 +49,12 @@ cd backend && bin/rails test && bin/rubocop
   moving generation to a background job would remove that risk.
 - **The Bible reader needs the backend.** Chapters come from `GET /api/v1/chapters/...`; run `bin/rails bible:import`
   once on each database (done locally: 1,189 chapters in all three translations).
-- **Splash and Android adaptive icon** are still the Expo template images.
+- **Moderation is minimal.** Comments are public. A comment is hidden after 3 reports, people can block
+  someone who sends them verses, and posting is rate limited; there is no admin screen or word filter yet.
+- **Accounts are per device.** A display name and `@username` belong to the install; there is no sign-in,
+  so they do not follow a person to a new phone.
+- **Native builds are untested.** Everything was checked as the web app. Verse images on iOS/Android use
+  `react-native-view-shot` and `expo-sharing`, which need a development build.
 
 ## Scripture text
 

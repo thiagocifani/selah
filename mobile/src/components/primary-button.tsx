@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { Colors, Fonts, Gradients, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
 
 import { PressableScale } from './pressable-scale';
 
@@ -14,16 +14,15 @@ export function PrimaryButton({ label, onPress, disabled }: { label: string; onP
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 54,
+    minHeight: 48,
     paddingHorizontal: Spacing.four,
-    paddingVertical: 14,
-    borderRadius: 27,
+    paddingVertical: 12,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: Colors.accent,
-    backgroundImage: Gradients.accent,
-    boxShadow: '0 10px 28px rgba(232,194,122,0.22)',
+    // Tonal, not filled: the action is clear without shouting over the scripture.
+    backgroundColor: Colors.overlay,
   },
-  disabled: { opacity: 0.5 },
-  label: { fontFamily: Fonts.sans, fontSize: 17, fontWeight: '600', letterSpacing: -0.2, textAlign: 'center', color: Colors.onAccent },
+  disabled: { opacity: 0.4 },
+  label: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '500', letterSpacing: -0.1, textAlign: 'center', color: Colors.text },
 });

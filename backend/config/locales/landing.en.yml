@@ -1,51 +1,81 @@
+---
 en:
   landing:
-    title: "Selah — Scroll Scripture, one verse at a time"
-    description: "Trade a few minutes of doomscrolling for Scripture. One verse per swipe, a daily streak that keeps you coming back, and deep study when you want to understand more."
-    open_app: "Open the web app"
-    soon: "Coming soon to iPhone and Android"
+    title: Selah — Scroll Scripture, one verse at a time
+    description: Trade a few minutes of doomscrolling for Scripture. One verse per swipe, a daily streak that keeps you coming back, and deep study when you want to understand more.
+    open_app: Open the web app
+    soon: Coming soon to iPhone and Android
     hero:
-      title: "Your next scroll could be Scripture."
-      body: "One verse per swipe. Two minutes a day. A streak that makes tomorrow easier than today."
+      title: Your next scroll could be Scripture.
+      body: One verse per swipe. Two minutes a day. A streak that makes tomorrow easier than today.
     phone:
-      reference: "Psalms 119:105"
-      verse: "Thy word is a lamp unto my feet, and a light unto my path."
-      goal: "3 of 5 today"
-      deeper: "Go deeper"
+      verses:
+      - text: Thy word is a lamp unto my feet, and a light unto my path.
+        reference: Psalms 119:105
+      - text: The Lord is my shepherd; I shall not want.
+        reference: Psalms 23:1
+      - text: Come unto me, all ye that labour and are heavy laden, and I will give you rest.
+        reference: Matthew 11:28
+      tabs:
+      - Today
+      - Bible
+      - Journey
     features:
-      heading: "Built to become a habit"
+      heading: Built to become a habit
       scroll:
-        title: "One verse at a time"
-        body: "A full-screen feed with nothing else on it. Swipe up for the next verse; a new order arrives every day."
+        title: One verse at a time
+        body: A full-screen feed with nothing else on it. Swipe up for the next verse; a new order arrives every day.
       streak:
-        title: "A streak worth keeping"
-        body: "Pick a daily goal of 3 to 20 verses. Reach it to grow your streak, earn XP and level up from Seeker to Shepherd."
+        title: A streak worth keeping
+        body: Pick a daily goal of 3 to 20 verses. Reach it to grow your streak, earn XP and level up from Seeker to Shepherd.
       freeze:
-        title: "Grace for missed days"
-        body: "Life happens. A streak freeze covers one missed day, and you earn a new one every seven days in a row."
+        title: Grace for missed days
+        body: Life happens. A streak freeze covers one missed day, and you earn a new one every seven days in a row.
       study:
-        title: "Understand what you read"
-        body: "Tap any verse for plain-language meaning, historical context, the original Greek and Hebrew, and cross-references."
+        title: Understand what you read
+        body: Tap any verse for plain-language meaning, historical context, the original Greek and Hebrew, and cross-references.
+      community:
+        title: Read together
+        body: Like, comment and send a verse straight to a friend. Or turn it into an image to share anywhere.
+      bible:
+        title: The whole Bible
+        body: All 66 books, chapter by chapter, with book search. Every chapter you read counts toward your goal.
     plus:
-      heading: "Free to read. Plus to go deeper."
-      free_title: "Free, always"
-      free_items: ["The full verse feed", "Streaks, goals, XP and achievements", "Portuguese, Spanish and English"]
-      plus_title: "Selah Plus"
-      plus_items: ["A deep study for every verse", "Historical and literary context", "Key words in Greek and Hebrew", "Cross-references and reflection questions"]
-      trial: "Try Plus free for 7 days. After that it is a monthly subscription through the App Store or Google Play, and you can cancel before the trial ends without paying."
+      heading: Free to read. Plus to go deeper.
+      free_title: Free, always
+      free_items:
+      - The full verse feed
+      - Streaks, goals, XP and achievements
+      - Portuguese, Spanish and English
+      plus_title: Selah Plus
+      plus_items:
+      - A deep study for every verse
+      - Historical and literary context
+      - Key words in Greek and Hebrew
+      - Cross-references and reflection questions
+      trial: Try Plus free for 7 days. After that it is a monthly subscription through the App Store or Google Play, and you can cancel before the trial ends without paying.
     faq:
-      heading: "Questions, answered"
+      heading: Questions, answered
       items:
-        - q: "Is it really free?"
-          a: "Yes. Reading the feed, your streak and your progress are free with no time limit. Only the deep studies are part of Selah Plus."
-        - q: "What happens after the 7-day trial?"
-          a: "If you do nothing, the subscription starts and is billed monthly by the App Store or Google Play. Cancel any time before the trial ends and you are not charged."
-        - q: "Which Bible translations are used?"
-          a: "King James Version in English, Bíblia Livre in Portuguese and Reina-Valera 1909 in Spanish."
-        - q: "Who writes the deep studies?"
-          a: "Studies are prepared with the help of AI, instructed to follow mainstream scholarship, stay denominationally neutral and say when scholars disagree. They are a study aid, not a replacement for your church or a commentary."
-        - q: "I don't have time."
-          a: "The default goal is five verses, about two minutes. You can lower it to three."
-    closing: "Start with one verse today."
+      - q: Is it really free?
+        a: Yes. Reading the feed, your streak and your progress are free with no time limit. Only the deep studies are part of Selah Plus.
+      - q: What happens after the 7-day trial?
+        a: If you do nothing, the subscription starts and is billed monthly by the App Store or Google Play. Cancel any time before the trial ends and you are not charged.
+      - q: Which Bible translations are used?
+        a: King James Version in English, Bíblia Livre in Portuguese and Reina-Valera 1909 in Spanish.
+      - q: Who writes the deep studies?
+        a: Studies are prepared with the help of AI, instructed to follow mainstream scholarship, stay denominationally neutral and say when scholars disagree. They are a study aid, not a replacement for your church or a commentary.
+      - q: I don't have time.
+        a: The default goal is five verses, about two minutes. You can lower it to three.
+    closing: Start with one verse today.
     footer:
-      translations: "Scripture text: King James Version, Bíblia Livre (CC BY 3.0 BR), Reina-Valera 1909."
+      translations: 'Scripture text: King James Version, Bíblia Livre (CC BY 3.0 BR), Reina-Valera 1909.'
+    badge: Plus free for 7 days
+    nav_open: Open the app
+    stats:
+    - value: '66'
+      label: books of the Bible
+    - value: '3'
+      label: languages
+    - value: 2 min
+      label: a day

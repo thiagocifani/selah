@@ -17,9 +17,7 @@ export const apiConfigured = BASE !== undefined;
 
 type Device = { token: string; public_id: string };
 
-async function device(locale: Locale): Promise<Device> {
-  const stored = await AsyncStorage.getItem(TOKEN_KEY);
-  if (stored) return JSON.parse(stored) as Device;
+async function register(locale: Locale): Promise<Device> {
   const res = await fetch(`${BASE}/api/v1/devices`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -27,8 +25,38 @@ async function device(locale: Locale): Promise<Device> {
   });
   if (!res.ok) throw new Error(`devices: ${res.status}`);
   const created = (await res.json()) as Device;
-  await AsyncStorage.setItem(TOKEN_KEY, JSON.stringify({ token: created.token, public_id: created.public_id }));
-  return created;
+  const device = { token: created.token, public_id: created.public_id };
+  await AsyncStorage.setItem(TOKEN_KEY, JSON.stringify(device));
+  return device;
+}
+
+let pending: Promise<Device> | null = null;
+
+/** The anonymous account of this install; created on first use. */
+function device(locale: Locale): Promise<Device> {
+  pending ??= AsyncStorage.getItem(TOKEN_KEY)
+    .then((stored) => (stored ? (JSON.parse(stored) as Device) : register(locale)))
+    .catch((error) => {
+      pending = null;
+      throw error;
+    });
+  return pending;
+}
+
+/** An authenticated request. If the server no longer knows this device, registers again once. */
+async function request(locale: Locale, path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  if (BASE === undefined) throw new Error('offline');
+  const { token } = await device(locale);
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init.headers, Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401 && retry) {
+    await AsyncStorage.removeItem(TOKEN_KEY);
+    pending = null;
+    return request(locale, path, init, false);
+  }
+  return res;
 }
 
 const TRANSLATION: Record<Locale, string> = { en: 'kjv', pt: 'livre', es: 'valera' };
@@ -57,11 +85,7 @@ export type StudyResult =
 export async function fetchStudy(verse: Verse, locale: Locale): Promise<StudyResult> {
   if (BASE === undefined) return { ok: false, reason: 'offline' };
   try {
-    const { token } = await device(locale);
-    const res = await fetch(
-      `${BASE}/api/v1/studies/${verse.book}/${verse.chapter}/${verse.verse}?locale=${locale}`,
-      { headers: { Authorization: `Bearer ${token}` } },
-    );
+    const res = await request(locale, `/api/v1/studies/${verse.book}/${verse.chapter}/${verse.verse}?locale=${locale}`);
     if (res.status === 402) return { ok: false, reason: 'premium_required' };
     if (!res.ok) return { ok: false, reason: 'unavailable' };
     const body = (await res.json()) as { content: Study };
@@ -69,4 +93,116 @@ export async function fetchStudy(verse: Verse, locale: Locale): Promise<StudyRes
   } catch {
     return { ok: false, reason: 'offline' };
   }
+}
+
+// ---- Community: likes and public comments ----
+
+export type Social = { likes: number; liked: boolean; comments: number };
+export type Comment = { id: number; author: string; body: string; mine: boolean; created_at: string };
+
+const versePath = (v: Pick<Verse, 'book' | 'chapter' | 'verse'>) => `/api/v1/verses/${v.book}/${v.chapter}/${v.verse}`;
+
+/** Like and comment counts for up to 100 verses, keyed by verse id. Throws when it cannot load. */
+export async function fetchSocial(
+  ids: string[],
+  locale: Locale,
+): Promise<{ verses: Record<string, Social>; unread_messages: number }> {
+  const res = await request(locale, `/api/v1/social?ids=${ids.join(',')}&locale=${locale}`);
+  if (!res.ok) throw new Error(`social: ${res.status}`);
+  return res.json();
+}
+
+export async function setLike(verse: Verse, liked: boolean, locale: Locale): Promise<{ likes: number; liked: boolean }> {
+  const res = await request(locale, `${versePath(verse)}/like`, { method: liked ? 'PUT' : 'DELETE' });
+  if (!res.ok) throw new Error(`like: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchComments(verse: Verse, locale: Locale): Promise<Comment[]> {
+  const res = await request(locale, `${versePath(verse)}/comments?locale=${locale}`);
+  if (!res.ok) throw new Error(`comments: ${res.status}`);
+  return ((await res.json()) as { comments: Comment[] }).comments;
+}
+
+export async function postComment(verse: Verse, body: string, locale: Locale): Promise<Comment> {
+  const res = await request(locale, `${versePath(verse)}/comments?locale=${locale}`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  });
+  if (!res.ok) throw new Error(`comment: ${res.status}`);
+  return ((await res.json()) as { comment: Comment }).comment;
+}
+
+export async function deleteComment(id: number, locale: Locale): Promise<void> {
+  const res = await request(locale, `/api/v1/comments/${id}`, { method: 'DELETE' });
+  if (!res.ok && res.status !== 404) throw new Error(`delete: ${res.status}`);
+}
+
+export async function reportComment(id: number, locale: Locale): Promise<void> {
+  const res = await request(locale, `/api/v1/comments/${id}/report`, { method: 'POST' });
+  if (!res.ok && res.status !== 404) throw new Error(`report: ${res.status}`);
+}
+
+/** Sets the public name shown next to this install's comments. Returns the name as the server saved it. */
+export async function saveDisplayName(name: string, locale: Locale): Promise<string> {
+  const res = await request(locale, '/api/v1/me', { method: 'PATCH', body: JSON.stringify({ display_name: name }) });
+  if (!res.ok) throw new Error(`name: ${res.status}`);
+  return ((await res.json()) as { display_name: string }).display_name;
+}
+
+// ---- Verses sent from one person to another ----
+
+export type Person = { username: string; name: string | null };
+export type Message = Person & {
+  id: number;
+  book: number;
+  chapter: number;
+  verse: number;
+  note: string | null;
+  read: boolean;
+  created_at: string;
+};
+
+export type UsernameResult = { ok: true; username: string } | { ok: false; reason: 'taken' | 'invalid' | 'offline' };
+
+/** Claims the unique handle friends use to find this person. */
+export async function saveUsername(username: string, locale: Locale): Promise<UsernameResult> {
+  try {
+    const res = await request(locale, '/api/v1/me', { method: 'PATCH', body: JSON.stringify({ username }) });
+    if (res.status === 409) return { ok: false, reason: 'taken' };
+    if (!res.ok) return { ok: false, reason: 'invalid' };
+    return { ok: true, username: ((await res.json()) as { username: string }).username };
+  } catch {
+    return { ok: false, reason: 'offline' };
+  }
+}
+
+export async function searchUsers(query: string, locale: Locale): Promise<Person[]> {
+  const res = await request(locale, `/api/v1/users?q=${encodeURIComponent(query)}`);
+  if (!res.ok) throw new Error(`users: ${res.status}`);
+  return ((await res.json()) as { users: Person[] }).users;
+}
+
+export async function sendVerse(verse: Verse, to: string, note: string, locale: Locale): Promise<void> {
+  const res = await request(locale, '/api/v1/messages', {
+    method: 'POST',
+    body: JSON.stringify({ to, book: verse.book, chapter: verse.chapter, verse: verse.verse, note }),
+  });
+  if (!res.ok) throw new Error(`message: ${res.status}`);
+}
+
+export async function fetchMessages(box: 'inbox' | 'sent', locale: Locale): Promise<Message[]> {
+  const res = await request(locale, `/api/v1/messages?box=${box}`);
+  if (!res.ok) throw new Error(`messages: ${res.status}`);
+  return ((await res.json()) as { messages: Message[] }).messages;
+}
+
+export async function markMessagesRead(locale: Locale): Promise<void> {
+  await request(locale, '/api/v1/messages/read', { method: 'POST' });
+}
+
+/** Stops receiving verses from the sender of this message. */
+export async function blockSender(messageId: number, locale: Locale): Promise<void> {
+  const res = await request(locale, `/api/v1/messages/${messageId}/block`, { method: 'POST' });
+  if (!res.ok && res.status !== 404) throw new Error(`block: ${res.status}`);
 }

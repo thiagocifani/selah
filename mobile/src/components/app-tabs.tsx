@@ -8,7 +8,7 @@ export default function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={Colors.background}
-      tintColor={Colors.accent}
+      tintColor={Colors.text}
       labelStyle={{ selected: { color: Colors.text } }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{t('tab_today')}</NativeTabs.Trigger.Label>
@@ -17,6 +17,10 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="bible">
         <NativeTabs.Trigger.Label>{t('tab_bible')}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="text.book.closed.fill" md="auto_stories" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="mood">
+        <NativeTabs.Trigger.Label>{t('tab_mood')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="face.smiling" md="mood" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="journey">
         <NativeTabs.Trigger.Label>{t('tab_journey')}</NativeTabs.Trigger.Label>
