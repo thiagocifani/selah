@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: 24,
     flexDirection: 'row',
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.sunken,
     boxShadow: Ring,
   },
   // The pressable wraps its child, so the equal split lives on this slot.

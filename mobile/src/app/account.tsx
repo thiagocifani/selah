@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   hint: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: Colors.textTertiary },
   error: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: Colors.flame },
   block: { marginTop: Spacing.three, gap: Spacing.two },
-  segments: { flexDirection: 'row', padding: 4, borderRadius: 24, backgroundColor: Colors.surface },
+  segments: { flexDirection: 'row', padding: 4, borderRadius: 24, backgroundColor: Colors.sunken },
   segmentSlot: { flex: 1 },
   segment: { height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   segmentOn: { backgroundColor: Colors.surfaceRaised, boxShadow: Ring },

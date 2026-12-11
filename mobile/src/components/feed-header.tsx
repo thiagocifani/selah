@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, EASE_OUT, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, EASE_OUT, Fonts, MaxContentWidth, Ring, Spacing, Tints } from '@/constants/theme';
 
 import { Icon } from './icon';
 import { PressableScale } from './pressable-scale';
@@ -31,19 +31,19 @@ export function FeedHeader({ streak, readToday, goal, label, library, inbox, boo
     <View pointerEvents="box-none" style={[styles.wrap, { paddingTop: insets.top + Spacing.three }]}>
       <View style={styles.row} pointerEvents="box-none">
         <View style={styles.group} pointerEvents="none">
-          <View style={styles.pill}>
-            <Icon name="flame" size={18} color={active ? Colors.flame : Colors.textTertiary} />
-            <Text style={[styles.count, !active && styles.muted]}>{streak}</Text>
+          <View style={[styles.pill, active && styles.pillStreak]}>
+            <Icon name="flame" size={17} color={active ? Colors.flame : Colors.textTertiary} />
+            <Text style={[styles.count, active ? styles.countStreak : styles.muted]}>{streak}</Text>
           </View>
-          <View style={styles.pill} accessible accessibilityLabel={label}>
+          <View style={[styles.pill, ratio >= 1 && styles.pillDone]} accessible accessibilityLabel={label}>
             {ratio >= 1 ? (
-              <Icon name="check" size={16} color={Colors.accent} />
+              <Icon name="check" size={16} color={Tints.green.ink} />
             ) : (
               <View style={styles.track}>
                 <Animated.View style={[fill, { width: `${ratio * 100}%` }]} />
               </View>
             )}
-            <Text style={styles.count}>
+            <Text style={[styles.count, ratio >= 1 && styles.countDone]}>
               {Math.min(readToday, goal)}/{goal}
             </Text>
           </View>
@@ -103,10 +103,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.two,
   },
-  group: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  group: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   actions: { flexDirection: 'row', alignItems: 'center', marginRight: -9 },
-  // No pills, no rings: numbers and icons sit directly on the page.
-  pill: { height: 40, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Two small chips: the streak warms up once it is alive, the goal turns green when met.
+  pill: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: Colors.surface,
+    boxShadow: Ring,
+  },
+  pillStreak: { backgroundColor: Tints.orange.bg, boxShadow: 'none' },
+  pillDone: { backgroundColor: Tints.green.bg, boxShadow: 'none' },
+  countStreak: { color: Tints.orange.ink },
+  countDone: { color: Tints.green.ink },
   round: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
@@ -145,7 +158,7 @@ const fill = {
   top: 0,
   bottom: 0,
   borderRadius: 2,
-  backgroundColor: Colors.text,
+  backgroundColor: Tints.green.ink,
   transitionProperty: 'width',
   transitionDuration: '250ms',
   transitionTimingFunction: EASE_OUT,

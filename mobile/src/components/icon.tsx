@@ -32,6 +32,8 @@ const ICONS = {
   block: { ios: 'hand.raised', android: 'block', web: 'block' },
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
+  person: { ios: 'person.crop.circle', android: 'person', web: 'person' },
+  bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   journey: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
 

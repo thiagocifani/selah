@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
-import { BottomTabInset, Colors, Fonts, Gradients, MaxContentWidth, Ring, RingAccent, Spacing } from '@/constants/theme';
+import { BottomTabInset, CardShadow, Colors, Fonts, Gradients, MaxContentWidth, Spacing, type Tint, Tints } from '@/constants/theme';
 import { LOCALE_NAMES, LOCALES, TRANSLATION_NAMES, type TKey } from '@/i18n';
 import { apiConfigured } from '@/lib/api';
 import { accessStatus, trialDaysLeft } from '@/lib/entitlement';
@@ -47,6 +47,10 @@ export default function JourneyScreen() {
       ? t('premium_trial', { n: trialDaysLeft(entitlement, now) })
       : t(`premium_${status}` as TKey);
 
+  const streak = effectiveStreak(progress, today);
+  const readToday = Math.min(readOn(progress, today), dailyGoal);
+  const goalMet = readToday >= dailyGoal;
+
   return (
     <ScrollView
       style={styles.screen}
@@ -57,46 +61,77 @@ export default function JourneyScreen() {
       <View style={styles.column}>
         <Text style={styles.heading}>{t('journey_title')}</Text>
 
-        <View style={[styles.card, styles.hero]}>
+        {/* Where the reader stands: the one dark card on the page. */}
+        <View style={styles.hero}>
           <View style={styles.heroTop}>
-            <Text style={styles.eyebrow}>{t('level', { n: level })}</Text>
-            <Text style={styles.xp}>{progress.xp} XP</Text>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelBadgeText}>{t('level', { n: level })}</Text>
+            </View>
+            <Text style={styles.heroXp}>{progress.xp} XP</Text>
           </View>
-          <Text style={styles.levelTitle}>{t(`title_${titleIndex(level)}` as TKey)}</Text>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${levelProgress(progress.xp) * 100}%` }]} />
+          <Text style={styles.heroTitle}>{t(`title_${titleIndex(level)}` as TKey)}</Text>
+          <View style={styles.heroTrack}>
+            <View style={[styles.heroFill, { width: `${Math.max(4, levelProgress(progress.xp) * 100)}%` }]} />
           </View>
-          <Text style={styles.caption}>
+          <Text style={styles.heroCaption}>
             {t('xp_to_next', { n: xpForLevel(level + 1) - progress.xp, level: level + 1 })}
           </Text>
         </View>
 
+        {/* Today, then the week it belongs to. */}
+        <View style={styles.card}>
+          <View style={styles.todayTop}>
+            <View style={styles.todayText}>
+              <Text style={styles.cardTitle}>{t('today_goal')}</Text>
+              <Text style={styles.todayCount}>
+                {goalMet ? t('today_done') : t('today_count', { n: readToday, goal: dailyGoal })}
+              </Text>
+            </View>
+            <View style={[styles.badge, { backgroundColor: goalMet ? Tints.green.bg : Colors.sunken }]}>
+              {goalMet ? (
+                <Icon name="check" size={18} color={Tints.green.ink} />
+              ) : (
+                <Text style={styles.badgeText}>{t('today_left', { n: dailyGoal - readToday })}</Text>
+              )}
+            </View>
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${(readToday / dailyGoal) * 100}%` }]} />
+          </View>
+
+          <View style={styles.rule} />
+
+          <Text style={styles.cardTitle}>{t('this_week')}</Text>
+          <View style={styles.week}>
+            {week.map((day) => {
+              const count = readOn(progress, day);
+              const met = count >= dailyGoal;
+              const [y, m, d] = day.split('-').map(Number);
+              return (
+                <View key={day} style={styles.weekDay}>
+                  <View style={[styles.dot, count > 0 && styles.dotPartial, met && styles.dotMet]}>
+                    {met ? (
+                      <Icon name="check" size={15} color={Colors.onAccent} />
+                    ) : (
+                      count > 0 && <Text style={styles.dotCount}>{count}</Text>
+                    )}
+                  </View>
+                  <Text style={[styles.weekLabel, day === today && styles.weekToday]}>
+                    {weekdayFormat.format(new Date(y, m - 1, d)).toUpperCase()}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
         <View style={styles.grid}>
-          <Stat icon="flame" tint={Colors.flame} value={effectiveStreak(progress, today)} label={t('stat_streak')} />
-          <Stat icon="star" tint={Colors.accent} value={progress.longestStreak} label={t('stat_best')} />
-          <Stat icon="book" tint={Colors.text} value={progress.versesRead} label={t('stat_verses')} />
-          <Stat icon="snow" tint="#3E86B8" value={progress.streakFreezes} label={t('stat_freezes')} />
+          <Stat icon="flame" tint="orange" value={streak} label={t('stat_streak')} />
+          <Stat icon="star" tint="gold" value={progress.longestStreak} label={t('stat_best')} />
+          <Stat icon="book" tint="blue" value={progress.versesRead} label={t('stat_verses')} />
+          <Stat icon="snow" tint="teal" value={progress.streakFreezes} label={t('stat_freezes')} />
         </View>
         <Text style={styles.caption}>{t('freeze_hint')}</Text>
-
-        <Text style={styles.sectionTitle}>{t('this_week')}</Text>
-        <View style={[styles.card, styles.week]}>
-          {week.map((day) => {
-            const count = readOn(progress, day);
-            const met = count >= dailyGoal;
-            const [y, m, d] = day.split('-').map(Number);
-            return (
-              <View key={day} style={styles.weekDay}>
-                <View style={[styles.dot, count > 0 && styles.dotPartial, met && styles.dotMet]}>
-                  {met && <Icon name="check" size={14} color={Colors.onAccent} />}
-                </View>
-                <Text style={[styles.weekLabel, day === today && styles.weekToday]}>
-                  {weekdayFormat.format(new Date(y, m - 1, d)).toUpperCase()}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
 
         <Text style={styles.sectionTitle}>{t('achievements')}</Text>
         <View style={styles.chips}>
@@ -104,50 +139,44 @@ export default function JourneyScreen() {
             const earned = a.earned(progress);
             return (
               <View key={a.id} style={[styles.chip, earned && styles.chipEarned]}>
-                <Icon name={earned ? 'star' : 'lock'} size={13} color={earned ? Colors.accent : Colors.textTertiary} />
+                <Icon name={earned ? 'star' : 'lock'} size={13} color={earned ? Tints.gold.ink : Colors.textTertiary} />
                 <Text style={[styles.chipLabel, earned && styles.chipLabelEarned]}>{t(`ach_${a.id}` as TKey)}</Text>
               </View>
             );
           })}
         </View>
 
-        <Text style={styles.sectionTitle}>{t('premium')}</Text>
-        <View style={[styles.card, styles.premium]}>
-          <Text style={styles.body}>{premiumText}</Text>
-          <PressableScale style={styles.premiumButton} onPress={() => router.push('/paywall')}>
-            <Text style={styles.premiumButtonLabel}>
-              {status === 'none' ? t('premium_cta_none') : status === 'expired' ? t('premium_cta_expired') : t('manage')}
-            </Text>
-          </PressableScale>
+        <Text style={styles.sectionTitle}>{t('settings')}</Text>
+        <View style={[styles.card, styles.rows]}>
+          <Row
+            icon="star"
+            tint="gold"
+            title={t('premium')}
+            body={premiumText}
+            onPress={() => router.push('/paywall')}
+          />
+          {apiConfigured && (
+            <Row
+              icon="person"
+              tint="blue"
+              title={t('account')}
+              body={state.email ? t('account_card_in', { email: state.email }) : t('account_card_out_body')}
+              onPress={() => router.push('/account')}
+            />
+          )}
+          {notificationsSupported && (
+            <Row
+              icon="bell"
+              tint="purple"
+              title={t('notif_section')}
+              body={t(notifDenied ? 'notif_denied' : state.notifications ? 'notif_on_body' : 'notif_off_body')}
+              trailing={t(state.notifications ? 'on' : 'off')}
+              trailingOn={state.notifications}
+              accessibilityLabel={t(state.notifications ? 'notif_turn_off' : 'notif_turn_on')}
+              onPress={toggleNotifications}
+            />
+          )}
         </View>
-
-        {apiConfigured && (
-          <>
-            <Text style={styles.sectionTitle}>{t('account')}</Text>
-            <View style={[styles.card, styles.premium]}>
-              <Text style={styles.body}>
-                {state.email ? t('account_card_in', { email: state.email }) : t('account_card_out_body')}
-              </Text>
-              <PressableScale style={styles.premiumButton} onPress={() => router.push('/account')}>
-                <Text style={styles.premiumButtonLabel}>{state.email ? t('account_manage') : t('account_open')}</Text>
-              </PressableScale>
-            </View>
-          </>
-        )}
-
-        {notificationsSupported && (
-          <>
-            <Text style={styles.sectionTitle}>{t('notif_section')}</Text>
-            <View style={[styles.card, styles.premium]}>
-              <Text style={styles.body}>
-                {t(notifDenied ? 'notif_denied' : state.notifications ? 'notif_on_body' : 'notif_off_body')}
-              </Text>
-              <PressableScale style={styles.premiumButton} accessibilityRole="button" onPress={toggleNotifications}>
-                <Text style={styles.premiumButtonLabel}>{t(state.notifications ? 'notif_turn_off' : 'notif_turn_on')}</Text>
-              </PressableScale>
-            </View>
-          </>
-        )}
 
         <Text style={styles.sectionTitle}>{t('daily_goal')}</Text>
         <View style={styles.segments}>
@@ -179,13 +208,55 @@ export default function JourneyScreen() {
   );
 }
 
-function Stat({ icon, tint, value, label }: { icon: IconName; tint: string; value: number; label: string }) {
+function Stat({ icon, tint, value, label }: { icon: IconName; tint: Tint; value: number; label: string }) {
   return (
     <View style={[styles.card, styles.stat]}>
-      <Icon name={icon} size={20} color={tint} />
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+      <View style={[styles.iconBadge, { backgroundColor: Tints[tint].bg }]}>
+        <Icon name={icon} size={18} color={Tints[tint].ink} />
+      </View>
+      <View style={styles.statText}>
+        <Text style={styles.statValue}>{value}</Text>
+        <Text style={styles.statLabel} numberOfLines={2}>
+          {label}
+        </Text>
+      </View>
     </View>
+  );
+}
+
+/** One line of the settings card: what it is, how it stands, and where tapping leads. */
+function Row(props: {
+  icon: IconName;
+  tint: Tint;
+  title: string;
+  body: string;
+  /** A short state ("On") shown in place of the chevron. */
+  trailing?: string;
+  trailingOn?: boolean;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
+  return (
+    <PressableScale
+      style={styles.row}
+      accessibilityRole="button"
+      accessibilityLabel={props.accessibilityLabel ?? props.title}
+      onPress={props.onPress}>
+      <View style={[styles.iconBadge, { backgroundColor: Tints[props.tint].bg }]}>
+        <Icon name={props.icon} size={18} color={Tints[props.tint].ink} />
+      </View>
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{props.title}</Text>
+        <Text style={styles.rowBody}>{props.body}</Text>
+      </View>
+      {props.trailing ? (
+        <View style={[styles.state, props.trailingOn && styles.stateOn]}>
+          <Text style={[styles.stateLabel, props.trailingOn && styles.stateLabelOn]}>{props.trailing}</Text>
+        </View>
+      ) : (
+        <Icon name="chevron" size={16} color={Colors.textTertiary} />
+      )}
+    </PressableScale>
   );
 }
 
@@ -208,100 +279,107 @@ function Segment(props: { label: string; selected: boolean; accessibilityLabel?:
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingHorizontal: Spacing.four, alignItems: 'center' },
+  content: { paddingHorizontal: 20, alignItems: 'center' },
   column: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
   heading: { fontFamily: Fonts.serif, fontSize: 36, lineHeight: 42, letterSpacing: -0.6, color: Colors.text },
   sectionTitle: {
     marginTop: Spacing.three,
+    marginBottom: -4,
     fontFamily: Fonts.sans,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
     color: Colors.textSecondary,
   },
-  card: { padding: 20, borderRadius: 24, backgroundColor: Colors.surface, boxShadow: Ring, gap: Spacing.two },
-  hero: { padding: Spacing.four, backgroundImage: Gradients.hero, boxShadow: RingAccent },
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  xp: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], color: Colors.textSecondary },
-  premium: { backgroundImage: Gradients.hero, boxShadow: RingAccent },
-  eyebrow: {
-    fontFamily: Fonts.sans,
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: Colors.accent,
-  },
-  levelTitle: { fontFamily: Fonts.serif, fontSize: 40, lineHeight: 46, letterSpacing: -0.8, color: Colors.text },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: Colors.overlay, marginTop: Spacing.one },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: Colors.accent },
   caption: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, color: Colors.textSecondary, fontVariant: ['tabular-nums'] },
-  body: { fontFamily: Fonts.sans, fontSize: 16, lineHeight: 23, color: Colors.text },
+
+  hero: {
+    padding: Spacing.four,
+    borderRadius: 28,
+    gap: Spacing.two,
+    backgroundColor: Colors.ink,
+    backgroundImage: Gradients.ink,
+    boxShadow: '0 12px 28px rgba(31,42,49,0.22)',
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  levelBadge: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(224,172,74,0.18)' },
+  levelBadgeText: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    textTransform: 'uppercase',
+    color: Colors.gold,
+  },
+  heroXp: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], color: 'rgba(255,255,255,0.78)' },
+  heroTitle: { marginTop: Spacing.two, fontFamily: Fonts.serif, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: '#FFFFFF' },
+  heroTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)', marginTop: Spacing.two },
+  heroFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: Colors.gold },
+  heroCaption: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, fontVariant: ['tabular-nums'], color: 'rgba(255,255,255,0.72)' },
+
+  card: { padding: 20, borderRadius: 24, backgroundColor: Colors.surface, boxShadow: CardShadow, gap: 12 },
+  cardTitle: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  todayTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
+  todayText: { flex: 1, gap: 2 },
+  todayCount: { fontFamily: Fonts.sans, fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, fontVariant: ['tabular-nums'], color: Colors.text },
+  badge: { minWidth: 36, height: 36, paddingHorizontal: 12, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], color: Colors.textSecondary },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: Colors.sunken },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: Tints.green.ink },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: Colors.hairline, marginVertical: 4 },
+  week: { flexDirection: 'row', justifyContent: 'space-between' },
+  weekDay: { alignItems: 'center', gap: 6 },
+  dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.sunken },
+  dotPartial: { backgroundColor: Tints.green.bg },
+  dotMet: { backgroundColor: Tints.green.ink },
+  dotCount: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'], color: Tints.green.ink },
+  weekLabel: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600', color: Colors.textTertiary },
+  weekToday: { color: Colors.text, fontWeight: '800' },
+
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  stat: { flexGrow: 1, flexBasis: '45%', gap: Spacing.one },
+  stat: { flexGrow: 1, flexBasis: '45%', padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  statText: { flex: 1 },
+  iconBadge: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   statValue: {
     fontFamily: Fonts.sans,
-    fontSize: 34,
-    fontWeight: '600',
+    fontSize: 26,
+    lineHeight: 30,
+    fontWeight: '700',
     letterSpacing: -1,
     fontVariant: ['tabular-nums'],
     color: Colors.text,
-    marginTop: Spacing.one,
   },
-  statLabel: { fontFamily: Fonts.sans, fontSize: 13, color: Colors.textSecondary },
-  week: { flexDirection: 'row', justifyContent: 'space-between' },
-  weekDay: { alignItems: 'center', gap: Spacing.two },
-  dot: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.overlay,
-  },
-  dotPartial: { backgroundColor: 'rgba(138,90,18,0.30)' },
-  dotMet: { backgroundColor: Colors.accent },
-  weekLabel: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '600', color: Colors.textTertiary },
-  weekToday: { color: Colors.text },
+  statLabel: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 16, color: Colors.textSecondary },
+
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 10,
+    height: 38,
     paddingHorizontal: 14,
-    borderRadius: 20,
-    backgroundColor: Colors.surface,
-    boxShadow: Ring,
+    borderRadius: 19,
+    backgroundColor: Colors.sunken,
   },
-  chipEarned: { backgroundColor: Colors.accentSoft, boxShadow: RingAccent },
+  chipEarned: { backgroundColor: Tints.gold.bg },
   chipLabel: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '600', color: Colors.textTertiary },
-  chipLabelEarned: { color: Colors.text },
-  premiumButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 22,
-    justifyContent: 'center',
-    backgroundColor: Colors.overlay,
-    marginTop: Spacing.one,
-  },
-  premiumButtonLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '500', color: Colors.text },
-  segments: {
-    flexDirection: 'row',
-    gap: 4,
-    padding: 4,
-    borderRadius: 18,
-    backgroundColor: Colors.surface,
-    boxShadow: Ring,
-  },
+  chipLabelEarned: { color: Tints.gold.ink },
+
+  rows: { paddingVertical: 6, paddingHorizontal: 16, gap: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', color: Colors.text },
+  rowBody: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 18, color: Colors.textSecondary },
+  state: { height: 30, paddingHorizontal: 12, borderRadius: 15, justifyContent: 'center', backgroundColor: Colors.sunken },
+  stateOn: { backgroundColor: Tints.green.bg },
+  stateLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textSecondary },
+  stateLabelOn: { color: Tints.green.ink },
+
+  segments: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 18, backgroundColor: Colors.sunken },
   segmentSlot: { flex: 1 },
-  segment: {
-    minHeight: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentSelected: { backgroundColor: Colors.surfaceRaised, boxShadow: `${Ring}, 0 1px 3px rgba(0,0,0,0.08)` },
+  segment: { minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  segmentSelected: { backgroundColor: Colors.surface, boxShadow: '0 1px 3px rgba(37,50,58,0.12)' },
   segmentLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
   segmentLabelSelected: { color: Colors.text },
 });

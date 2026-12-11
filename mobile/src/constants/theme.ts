@@ -2,33 +2,59 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-/** Selah is one light theme: white paper, ink text, tonal buttons and a single bronze accent. */
+/**
+ * Selah is one light theme: cream paper, white cards, slate ink and the gold of the logo.
+ * Colour beyond that is kept for things that carry meaning (streak, goal, progress): see Tints.
+ */
 export const Colors = {
-  background: '#FFFFFF',
-  surface: '#F6F5F1',
+  background: '#FDF8F4',
+  /** Cards and fields, lifted off the cream page. */
+  surface: '#FFFFFF',
   surfaceRaised: '#FFFFFF',
-  text: '#141416',
-  textSecondary: '#5F5F68',
-  textTertiary: '#9A9AA3',
-  /** References, verse numbers and small marks. Dark enough to read on white. */
+  /** Wells: segmented controls, empty slots, anything set into the page. */
+  sunken: '#F4EDE7',
+  text: '#25323A',
+  textSecondary: '#6C7881',
+  textTertiary: '#A1A8AC',
+  /** References, verse numbers and small marks. Dark enough to read on cream. */
   accent: '#8A5A12',
   accentSoft: 'rgba(138,90,18,0.10)',
   onAccent: '#FFFFFF',
-  flame: '#E5532D',
-  hairline: 'rgba(0,0,0,0.08)',
-  glass: 'rgba(0,0,0,0.035)',
-  overlay: 'rgba(0,0,0,0.06)',
+  /** The logo's gold; for fills on dark surfaces, never for text on light ones. */
+  gold: '#E0AC4A',
+  /** The dark card: the one place the page inverts. */
+  ink: '#1F2A31',
+  flame: '#E8590C',
+  hairline: 'rgba(37,50,58,0.10)',
+  glass: 'rgba(37,50,58,0.035)',
+  overlay: 'rgba(37,50,58,0.07)',
 } as const;
 
+/** Pastel pairs: `bg` behind, `ink` for the icon or text on it (each pair passes AA). */
+export const Tints = {
+  orange: { bg: '#FDEBD9', ink: '#B4530B' },
+  gold: { bg: '#FAEFD2', ink: '#8A5A12' },
+  blue: { bg: '#DCEBFC', ink: '#1363C7' },
+  green: { bg: '#E3F1E6', ink: '#2A7A40' },
+  purple: { bg: '#EDE9FE', ink: '#6D34D6' },
+  coral: { bg: '#FCE4E7', ink: '#C22F45' },
+  teal: { bg: '#DDF1EF', ink: '#1F756E' },
+} as const;
+export type Tint = keyof typeof Tints;
+
 /** A 1px inner ring instead of a border: it never changes layout and stays crisp on any background. */
-export const Ring = 'inset 0 0 0 1px rgba(0,0,0,0.07)';
+export const Ring = 'inset 0 0 0 1px rgba(37,50,58,0.08)';
 export const RingAccent = 'inset 0 0 0 1px rgba(138,90,18,0.45)';
+/** A white card resting on the cream page. */
+export const CardShadow = '0 0 0 1px rgba(37,50,58,0.06), 0 1px 2px rgba(37,50,58,0.04), 0 6px 16px rgba(37,50,58,0.04)';
 /** Lifts floating chrome (tab bar, toast) off the page. */
-export const Lift = '0 10px 30px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.06)';
+export const Lift = '0 10px 30px rgba(37,50,58,0.12), 0 1px 2px rgba(37,50,58,0.06)';
 
 export const Gradients = {
   hero: 'linear-gradient(135deg, rgba(138,90,18,0.10) 0%, rgba(138,90,18,0.02) 62%)',
-  sheet: 'radial-gradient(circle at 50% 0%, rgba(138,90,18,0.10) 0%, rgba(255,255,255,0) 46%)',
+  sheet: 'radial-gradient(circle at 50% 0%, rgba(224,172,74,0.22) 0%, rgba(253,248,244,0) 46%)',
+  /** The dark card: slate with a little of the logo's gold in one corner. */
+  ink: 'radial-gradient(circle at 100% 0%, rgba(224,172,74,0.30) 0%, rgba(224,172,74,0) 58%), linear-gradient(140deg, #2D3D47 0%, #1A2329 100%)',
 } as const;
 
 const sans = Platform.select({ ios: 'system-ui', web: 'var(--font-display)', default: 'normal' });

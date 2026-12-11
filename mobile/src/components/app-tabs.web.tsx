@@ -2,7 +2,7 @@ import { TabList, type TabListProps, Tabs, TabSlot, TabTrigger, type TabTriggerS
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Fonts, MaxContentWidth } from '@/constants/theme';
+import { Colors, Fonts, MaxContentWidth, Tints } from '@/constants/theme';
 import { useStore } from '@/lib/store';
 
 import { Icon, type IconName } from './icon';
@@ -37,11 +37,13 @@ type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
 
 // Tabs are peers: switching never animates.
 function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
-  const color = isFocused ? Colors.text : Colors.textTertiary;
+  const color = isFocused ? Colors.text : Colors.textSecondary;
   return (
-    <Pressable {...props} style={styles.tab}>
-      <Icon name={icon} size={21} color={color} />
-      <Text style={[styles.tabLabel, { color }]}>{children}</Text>
+    <Pressable {...props} style={styles.tab} accessibilityState={{ selected: !!isFocused }}>
+      <View style={[styles.pill, isFocused && styles.pillOn]}>
+        <Icon name={icon} size={21} color={isFocused ? Tints.gold.ink : color} />
+      </View>
+      <Text style={[styles.tabLabel, { color }, isFocused && styles.tabLabelOn]}>{children}</Text>
     </Pressable>
   );
 }
@@ -62,12 +64,16 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.96)',
+    backgroundColor: 'rgba(253,248,244,0.97)',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: Colors.hairline,
     paddingBottom: 'env(safe-area-inset-bottom)' as unknown as number,
   },
   bar: { width: '100%', maxWidth: MaxContentWidth, flexDirection: 'row' },
-  tab: { flex: 1, height: 60, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  tabLabel: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '600' },
+  tab: { flex: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  // The current tab sits on a soft gold pill, so it reads at a glance without a heavy bar.
+  pill: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: Tints.gold.bg },
+  tabLabel: { fontFamily: Fonts.sans, fontSize: 11, fontWeight: '500' },
+  tabLabelOn: { fontWeight: '700' },
 });

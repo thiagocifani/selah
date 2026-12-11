@@ -17,7 +17,7 @@ execFileSync('npx', ['expo', 'export', '--platform', 'web', '--clear'], {
 
 const HEAD = `
     <link rel="manifest" href="/app/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#fdf8f4" />
     <meta name="color-scheme" content="light" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

@@ -14,15 +14,15 @@ export function PrimaryButton({ label, onPress, disabled }: { label: string; onP
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: 52,
     paddingHorizontal: Spacing.four,
     paddingVertical: 12,
-    borderRadius: 24,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    // Tonal, not filled: the action is clear without shouting over the scripture.
-    backgroundColor: Colors.overlay,
+    // The one filled button on a screen: slate ink, so it is clear without adding a colour.
+    backgroundColor: Colors.text,
   },
   disabled: { opacity: 0.4 },
-  label: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '500', letterSpacing: -0.1, textAlign: 'center', color: Colors.text },
+  label: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', letterSpacing: -0.1, textAlign: 'center', color: Colors.onAccent },
 });

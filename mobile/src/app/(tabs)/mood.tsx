@@ -6,10 +6,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/pressable-scale';
 import { PrimaryButton } from '@/components/primary-button';
-import { BottomTabInset, Colors, Fonts, MaxContentWidth, RingAccent, Spacing } from '@/constants/theme';
+import { BottomTabInset, CardShadow, Colors, Fonts, MaxContentWidth, Spacing, type Tint, Tints } from '@/constants/theme';
 import { type MoodId, MOODS } from '@/data/moods';
 import { findVerse } from '@/data/verses';
 import { useStore } from '@/lib/store';
+
+// Each feeling has its own colour, so the grid reads as ten different places to go.
+const MOOD_TINT: Record<MoodId, Tint> = {
+  anxiety: 'blue',
+  sadness: 'purple',
+  fear: 'teal',
+  weariness: 'gold',
+  loneliness: 'coral',
+  gratitude: 'green',
+  joy: 'orange',
+  lost: 'blue',
+  guilt: 'purple',
+  doubt: 'teal',
+};
 
 // The verse arrives gently each time the mood or the verse changes.
 const ENTER = FadeInDown.duration(420).easing(Easing.bezier(0.23, 1, 0.32, 1));
@@ -43,14 +57,20 @@ export default function MoodScreen() {
         <View style={styles.chips}>
           {MOODS.map((option) => {
             const selected = pick?.mood === option.id;
+            const tint = Tints[MOOD_TINT[option.id]];
             return (
-              <PressableScale
-                key={option.id}
-                style={[styles.chip, selected && styles.chipOn]}
-                accessibilityState={{ selected }}
-                onPress={() => choose(option.id)}>
-                <Text style={[styles.chipLabel, selected && styles.chipLabelOn]}>{t(`mood_${option.id}`)}</Text>
-              </PressableScale>
+              <View key={option.id} style={styles.slot}>
+                <PressableScale
+                  style={[styles.chip, { backgroundColor: selected ? tint.ink : tint.bg }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => choose(option.id)}>
+                  <View style={[styles.dot, { backgroundColor: selected ? '#FFFFFF' : tint.ink }]} />
+                  <Text style={[styles.chipLabel, { color: selected ? '#FFFFFF' : tint.ink }]} numberOfLines={1}>
+                    {t(`mood_${option.id}`)}
+                  </Text>
+                </PressableScale>
+              </View>
             );
           })}
         </View>
@@ -58,7 +78,7 @@ export default function MoodScreen() {
         {verse && pick && (
           <View style={styles.result}>
             {/* Only the verse is keyed, so the button stays put while a new verse arrives. */}
-            <Animated.View key={`${pick.mood}-${verse.id}`} entering={ENTER}>
+            <Animated.View key={`${pick.mood}-${verse.id}`} entering={ENTER} style={styles.card}>
               <Pressable
                 style={styles.verse}
                 accessibilityRole="button"
@@ -84,23 +104,19 @@ export default function MoodScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingHorizontal: Spacing.four },
+  content: { paddingHorizontal: 20 },
   column: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
   heading: { fontFamily: Fonts.serif, fontSize: 34, lineHeight: 40, letterSpacing: -0.5, color: Colors.text },
   body: { marginTop: Spacing.two, fontFamily: Fonts.sans, fontSize: 16, lineHeight: 23, color: Colors.textSecondary },
-  chips: { marginTop: Spacing.four, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 22,
-    justifyContent: 'center',
-    backgroundColor: Colors.surface,
-  },
-  chipOn: { backgroundColor: Colors.accentSoft, boxShadow: RingAccent },
-  chipLabel: { fontFamily: Fonts.sans, fontSize: 15, color: Colors.text },
-  chipLabelOn: { color: Colors.accent, fontWeight: '500' },
-  result: { marginTop: Spacing.five, gap: Spacing.three },
-  verse: { paddingVertical: Spacing.four, alignItems: 'center', gap: Spacing.three },
+  // Two to a row: big enough to tap without aiming, and the ten feelings fit one screen.
+  chips: { marginTop: Spacing.four, flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, rowGap: 10 },
+  slot: { width: '50%', paddingHorizontal: 5 },
+  chip: { height: 56, paddingHorizontal: 16, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  chipLabel: { flex: 1, fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600' },
+  card: { borderRadius: 28, paddingHorizontal: 20, backgroundColor: Colors.surface, boxShadow: CardShadow },
+  result: { marginTop: Spacing.four, gap: Spacing.three },
+  verse: { paddingVertical: Spacing.five, alignItems: 'center', gap: Spacing.three },
   text: {
     fontFamily: Fonts.serif,
     fontSize: 26,
