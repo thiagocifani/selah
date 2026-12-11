@@ -44,7 +44,9 @@ cd backend && bin/rails test && bin/rubocop
   introductory offer) in App Store Connect and Google Play. The backend webhook for it already exists.
 - **Prices** in `mobile/src/i18n/index.ts` (`PRICE`) are placeholders.
 - **Deep studies** are bundled for John 3:16, Psalm 23:1 and Philippians 4:13. Every other verse is generated
-  by the backend with the Claude API (`ANTHROPIC_API_KEY`), which has not been exercised with a real key.
+  by the backend with the Claude API on first request and cached. In production this runs on
+  `ANTHROPIC_MODEL=claude-sonnet-5-5` and took about 20s for one verse, close to Heroku's 30s request limit;
+  moving generation to a background job would remove that risk.
 - **The Bible reader needs the backend.** Chapters come from `GET /api/v1/chapters/...`; run `bin/rails bible:import`
   once on each database (done locally: 1,189 chapters in all three translations).
 - **Splash and Android adaptive icon** are still the Expo template images.

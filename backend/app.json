@@ -16,8 +16,8 @@
       "required": false
     },
     "ANTHROPIC_MODEL": {
-      "description": "Claude model used for deep studies.",
-      "value": "claude-opus-5-5",
+      "description": "Claude model used for deep studies. Generation is synchronous and Heroku cuts requests at 30s; Opus timed out in production, Sonnet answered in about 20s.",
+      "value": "claude-sonnet-5-5",
       "required": false
     },
     "REVENUECAT_WEBHOOK_AUTH": {
