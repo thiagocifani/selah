@@ -1,5 +1,5 @@
 // Selah service worker. Makes the installed app open and scroll the feed offline.
-// mxixeimz is replaced by scripts/build-pwa.mjs so each deploy gets a fresh cache.
+// mxixmqtq is replaced by scripts/build-pwa.mjs so each deploy gets a fresh cache.
 const CACHE = 'selah-__BUILD__';
 const SHELL = '/app';
 

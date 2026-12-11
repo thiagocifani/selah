@@ -2,3 +2,6 @@
 node_modules/
 *.log
 .env
+
+# The PWA build keeps its fonts under assets/node_modules; they must be deployed.
+!backend/public/app/**/node_modules/

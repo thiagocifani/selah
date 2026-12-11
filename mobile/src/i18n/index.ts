@@ -12,6 +12,9 @@ export function pickLocale(code: string | null | undefined): Locale {
 }
 
 const en = {
+  search_books: 'Search books',
+  search_empty: 'No book matches “{q}”.',
+  search_clear: 'Clear search',
   tab_bible: 'Bible',
   bible_title: 'Bible',
   old_testament: 'Old Testament',
@@ -109,6 +112,9 @@ type Dict = typeof en;
 export type TKey = keyof Dict;
 
 const pt: Dict = {
+  search_books: 'Buscar livro',
+  search_empty: 'Nenhum livro corresponde a “{q}”.',
+  search_clear: 'Limpar busca',
   tab_bible: 'Bíblia',
   bible_title: 'Bíblia',
   old_testament: 'Antigo Testamento',
@@ -203,6 +209,9 @@ const pt: Dict = {
 };
 
 const es: Dict = {
+  search_books: 'Buscar libro',
+  search_empty: 'Ningún libro coincide con “{q}”.',
+  search_clear: 'Borrar búsqueda',
   tab_bible: 'Biblia',
   bible_title: 'Biblia',
   old_testament: 'Antiguo Testamento',

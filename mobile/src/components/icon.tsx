@@ -13,6 +13,7 @@ const ICONS = {
   star: { ios: 'star.fill', android: 'star', web: 'star' },
   today: { ios: 'sun.max.fill', android: 'wb_sunny', web: 'wb_sunny' },
   bible: { ios: 'text.book.closed.fill', android: 'auto_stories', web: 'auto_stories' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   back: { ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' },
   journey: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
 } as const satisfies Record<string, SymbolViewProps['name']>;
