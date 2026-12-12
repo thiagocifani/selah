@@ -4,6 +4,11 @@ en:
     title: Selah — Scroll Scripture, one verse at a time
     description: Trade a few minutes of doomscrolling for Scripture. One verse per swipe, a daily streak that keeps you coming back, and deep study when you want to understand more.
     open_app: Open the web app
+    install: "Install on your phone"
+    soon_label: "Coming soon"
+    soon_title: "iPhone and Android apps on the way"
+    soon_body: "Until they reach the stores, install Selah straight from your browser: it opens full screen, like an app, and your progress is already saved."
+    soon_short: "iPhone and Android apps"
     soon: Coming soon to iPhone and Android
     hero:
       title: Your next scroll could be Scripture.

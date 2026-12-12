@@ -8,6 +8,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Colors } from '@/constants/theme';
+// Imported for its side effect too: on the web it starts listening for the browser's install offer.
+import '@/lib/install';
 import { useNotificationTaps } from '@/lib/notifications';
 import { StoreProvider } from '@/lib/store';
 
@@ -49,6 +51,7 @@ export default function RootLayout() {
             <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
             <Stack.Screen name="account" options={{ presentation: 'modal' }} />
             <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="install" options={{ presentation: 'modal' }} />
             <Stack.Screen name="badge/[id]" options={{ presentation: 'modal' }} />
           </Stack>
         </ThemeProvider>

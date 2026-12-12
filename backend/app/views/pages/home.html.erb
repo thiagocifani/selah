@@ -3,6 +3,8 @@
   <meta name="description" content="<%= t("landing.description") %>">
   <meta name="theme-color" content="#fdf8f4">
   <meta name="color-scheme" content="light">
+  <%# The web app's manifest, so a phone browser can offer to install it from this page too. %>
+  <link rel="manifest" href="/app/manifest.json">
   <% PagesController::LOCALES.each do |code| %>
     <link rel="alternate" hreflang="<%= code %>" href="<%= localized_home_url(locale: code) %>">
   <% end %>
@@ -27,6 +29,7 @@
     more: '<circle cx="6" cy="12" r=".6"/><circle cx="12" cy="12" r=".6"/><circle cx="18" cy="12" r=".6"/>',
     up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
     snow: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>',
+    download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
     shelf: '<path d="M5 4h4v16H5zM10 4h4v16h-4zM15.3 5.2l3.5-.8 3 14.6-3.5.8z"/>'
   }
   # Real screens of the app, in the page's language. The version in the address changes when a
@@ -63,8 +66,9 @@
       <p class="lead rise" style="--i:2"><%= t("landing.hero.body") %></p>
       <div class="cta rise" style="--i:3">
         <a class="button" href="/app"><%= t("landing.open_app") %></a>
-        <p class="soon"><%= t("landing.soon") %></p>
+        <a class="button button-quiet" href="/app/install" data-install><%= svg.(ico[:download]) %><%= t("landing.install") %></a>
       </div>
+      <p class="soon rise" style="--i:4"><span class="soon-pill"><%= t("landing.soon_label") %></span><%= t("landing.soon_short") %></p>
     </div>
 
     <div class="stage rise" style="--i:2">
@@ -138,6 +142,21 @@
     </div>
   </section>
 
+  <section class="announce reveal">
+    <div class="announce-copy">
+      <p class="soon-pill"><%= t("landing.soon_label") %></p>
+      <h2><%= t("landing.soon_title") %></h2>
+      <p><%= t("landing.soon_body") %></p>
+    </div>
+    <div class="announce-actions">
+      <a class="button" href="/app/install" data-install><%= svg.(ico[:download]) %><%= t("landing.install") %></a>
+      <ul class="stores" aria-label="<%= t("landing.soon") %>">
+        <li>iPhone<span><%= t("landing.soon_label") %></span></li>
+        <li>Android<span><%= t("landing.soon_label") %></span></li>
+      </ul>
+    </div>
+  </section>
+
   <section class="closing reveal">
     <%= mark %>
     <h2><%= t("landing.closing") %></h2>
@@ -152,6 +171,23 @@
 
 <script>
   (() => {
+    // Installing: where the browser can install the web app from here (Android Chrome), the
+    // buttons do it on the spot. Everywhere else they open the app's own install screen, which
+    // explains the steps for that phone.
+    let offer = null;
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      offer = event;
+    });
+    document.querySelectorAll("[data-install]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        if (!offer) return;
+        event.preventDefault();
+        offer.prompt();
+        offer.userChoice.finally(() => { offer = null; });
+      });
+    });
+
     // Sections rise once, the first time they come into view.
     const blocks = document.querySelectorAll(".reveal");
     if ("IntersectionObserver" in window) {

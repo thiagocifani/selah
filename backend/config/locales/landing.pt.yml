@@ -4,6 +4,11 @@ pt:
     title: Selah — Role as Escrituras, um versículo por vez
     description: Troque alguns minutos de rolagem sem fim pelas Escrituras. Um versículo por deslize, uma sequência diária que faz você voltar e estudo profundo quando quiser entender mais.
     open_app: Abrir o app web
+    install: "Instalar no celular"
+    soon_label: "Em breve"
+    soon_title: "Apps para iPhone e Android a caminho"
+    soon_body: "Enquanto as lojas não chegam, instale o Selah direto do navegador: ele abre em tela cheia, como um app, e seu progresso já fica guardado."
+    soon_short: "Apps para iPhone e Android"
     soon: Em breve para iPhone e Android
     hero:
       title: Sua próxima rolagem pode ser a Palavra.
