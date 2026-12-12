@@ -84,6 +84,18 @@
     "WEB_CONCURRENCY": {
       "value": "2",
       "required": false
+    },
+    "STRIPE_SECRET_KEY": {
+      "description": "Stripe secret key. With STRIPE_PRICE_ID, the web app sells the subscription through Stripe Checkout; without them it keeps a free trial and sells nothing.",
+      "required": false
+    },
+    "STRIPE_PRICE_ID": {
+      "description": "Id of the recurring monthly price (price_...) in Stripe.",
+      "required": false
+    },
+    "STRIPE_WEBHOOK_SECRET": {
+      "description": "Signing secret (whsec_...) of the Stripe webhook endpoint pointing at /webhooks/stripe. Without it every webhook gets 401 and nobody is given access.",
+      "required": false
     }
   }
 }

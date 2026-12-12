@@ -320,7 +320,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         registerPush();
         // The store now answers for the account, which may already be subscribed.
-        if (!purchases.isDemo) setEntitlement(await purchases.refresh(latest.current.entitlement));
+        setEntitlement(await purchases.refresh(latest.current.entitlement));
         return result;
       },
       signOut: async () => {
@@ -370,7 +370,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setHydrated(true);
         actions.sync();
-        if (!purchases.isDemo) actions.refreshPurchases();
+        // Asks whoever sells here (the store, or the server on the web) what this reader owns.
+        actions.refreshPurchases();
         actions.registerPush();
         actions.claimTrial();
       });
