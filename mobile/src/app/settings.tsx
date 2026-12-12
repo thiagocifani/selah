@@ -12,6 +12,7 @@ import { LOCALE_NAMES, LOCALES, TRANSLATION_NAMES, type TKey } from '@/i18n';
 import { apiConfigured } from '@/lib/api';
 import { accessStatus, trialDaysLeft } from '@/lib/entitlement';
 import { GOAL_OPTIONS } from '@/lib/game';
+import { installable } from '@/lib/install';
 import { notificationsNeedInstall, notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 
@@ -37,6 +38,15 @@ export default function SettingsScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.column}>
           <View style={[styles.card, styles.rows]}>
+            {installable() && (
+              <Row
+                icon="download"
+                tint="green"
+                title={t('install_row')}
+                body={t('install_row_body')}
+                onPress={() => router.push('/install')}
+              />
+            )}
             <Row icon="star" tint="gold" title={t('premium')} body={premiumText} onPress={() => router.push('/paywall')} />
             {apiConfigured && (
               <Row

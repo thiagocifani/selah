@@ -4,6 +4,11 @@ es:
     title: Selah — Recorre las Escrituras, un versículo a la vez
     description: Cambia unos minutos de scroll sin fin por las Escrituras. Un versículo por deslizamiento, una racha diaria que te hace volver y estudio profundo cuando quieras entender más.
     open_app: Abrir la app web
+    install: "Instalar en el teléfono"
+    soon_label: "Muy pronto"
+    soon_title: "Apps para iPhone y Android en camino"
+    soon_body: "Mientras llegan las tiendas, instala Selah desde el navegador: se abre a pantalla completa, como una app, y tu progreso ya queda guardado."
+    soon_short: "Apps para iPhone y Android"
     soon: Próximamente para iPhone y Android
     hero:
       title: Tu próximo scroll puede ser la Palabra.
