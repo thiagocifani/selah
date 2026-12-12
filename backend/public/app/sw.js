@@ -1,7 +1,7 @@
 // Selah service worker. Makes the installed app open and scroll the feed offline, and shows
 // the notifications the server pushes (an evening reminder, a verse from a friend).
 // The build id below is filled in by scripts/build-pwa.mjs so each deploy gets a fresh cache.
-const CACHE = 'selah-mxkdiql4';
+const CACHE = 'selah-mxkek9en';
 const SHELL = '/app';
 
 self.addEventListener('install', (event) => {
