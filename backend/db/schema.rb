@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -64,9 +64,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_110000) do
     t.string "password_digest"
     t.datetime "email_verified_at"
     t.datetime "banned_at"
+    t.string "stripe_customer_id"
+    t.datetime "stripe_period_end"
     t.index ["email"], name: "index_devices_on_email", unique: true
     t.index ["public_id"], name: "index_devices_on_public_id", unique: true
     t.index ["revenuecat_user_id"], name: "index_devices_on_revenuecat_user_id", unique: true
+    t.index ["stripe_customer_id"], name: "index_devices_on_stripe_customer_id", unique: true
     t.index ["token"], name: "index_devices_on_token", unique: true
     t.index ["username"], name: "index_devices_on_username", unique: true
   end

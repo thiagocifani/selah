@@ -137,6 +137,41 @@ export async function claimTrial(
   return ((await res.json()) as { entitlement: { trial_started_at: string | null; premium_until: string | null } }).entitlement;
 }
 
+// ---- Billing in the web app (Stripe) ----
+// These use the account already on this phone; `locale` only matters if one has to be created.
+
+export type Billing = {
+  /** False when the server sells nothing on the web: the app then keeps its free trial. */
+  enabled: boolean;
+  /** The monthly price in the currency's smallest unit (cents), and the currency code. */
+  amount: number | null;
+  currency: string | null;
+  trial_available: boolean;
+  /** True once this account is a Stripe customer, so there is a subscription to manage. */
+  manageable: boolean;
+};
+
+export async function fetchBilling(locale: Locale): Promise<Billing> {
+  const res = await request(locale, '/api/v1/billing');
+  if (!res.ok) throw new Error(`billing: ${res.status}`);
+  return (await res.json()) as Billing;
+}
+
+/** The address of Stripe's payment page for the subscription, or null when this account already has one. */
+export async function startCheckout(locale: Locale): Promise<string | null> {
+  const res = await request(locale, '/api/v1/billing/checkout', { method: 'POST' });
+  if (res.status === 409) return null;
+  if (!res.ok) throw new Error(`checkout: ${res.status}`);
+  return ((await res.json()) as { url: string }).url;
+}
+
+/** The address of Stripe's page for changing the card or cancelling. */
+export async function billingPortal(locale: Locale): Promise<string> {
+  const res = await request(locale, '/api/v1/billing/portal', { method: 'POST' });
+  if (!res.ok) throw new Error(`portal: ${res.status}`);
+  return ((await res.json()) as { url: string }).url;
+}
+
 /** Thrown when the server refuses what was written. `reason` is its error code. */
 export class Refused extends Error {
   readonly reason: 'blocked_words' | 'banned';

@@ -25,7 +25,7 @@ pt:
           - Leitores podem denunciar comentários, e nós podemos ocultar ou excluir comentários e suspender contas que abusem da comunidade.
       - heading: Compras
         body:
-          - O Selah Plus é vendido pela Apple (App Store) ou pelo Google (Google Play). O pagamento é feito por elas, e nunca vemos seu cartão nem seus dados de cobrança. Usamos o RevenueCat para saber se uma assinatura está ativa; ele recebe o identificador aleatório da sua instalação e o histórico de compras deste app.
+          - O Selah Plus é vendido pela Apple (App Store) ou pelo Google (Google Play). O pagamento é feito por elas, e nunca vemos seu cartão nem seus dados de cobrança. Usamos o RevenueCat para saber se uma assinatura está ativa; ele recebe o identificador aleatório da sua instalação e o histórico de compras deste app. No app web, a assinatura é paga com cartão pela Stripe, que faz o pagamento e guarda o cartão; nós recebemos apenas a informação de que a assinatura está ativa.
       - heading: Estudos profundos
         body:
           - Os estudos profundos são escritos com a API Claude, da Anthropic. Apenas o versículo e o capítulo são enviados; nada sobre você acompanha o pedido.

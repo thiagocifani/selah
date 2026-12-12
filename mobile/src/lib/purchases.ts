@@ -1,9 +1,10 @@
 // Purchases adapter. The app only talks to this interface.
 //
 // On a phone built with a RevenueCat key, purchases go through the App Store or Google Play
-// (src/lib/purchases-store.ts). Everywhere else (web, Expo Go, a build with no key) the
-// `demoPurchases` below simulate the store locally so the 7-day trial flow can still be
-// exercised. No money moves in the demo.
+// (src/lib/purchases-store.ts). The web app sells through Stripe when the server has it set up
+// (src/lib/purchases-store.web.ts). Everywhere else (Expo Go, a build with no key, a server
+// with no Stripe) the `demoPurchases` below simulate the store locally so the 7-day trial
+// flow can still be exercised. No money moves in the demo.
 
 import { type Entitlement, extendSubscription, startTrial } from './entitlement';
 import { storePurchases } from './purchases-store';
@@ -28,6 +29,11 @@ export interface Purchases {
   restore(current: Entitlement): Promise<Entitlement>;
   /** What the store knows right now; called when the app opens. Never throws. */
   refresh(current: Entitlement): Promise<Entitlement>;
+  /**
+   * Opens the seller's own page for changing the payment method or cancelling, where there is
+   * one (the web app, through Stripe). Resolves false when this buyer has nothing to manage.
+   */
+  manage?(): Promise<boolean>;
 }
 
 export const demoPurchases: Purchases = {

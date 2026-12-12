@@ -16,6 +16,9 @@ Rails.application.routes.draw do
       post "session", to: "sessions#create"
       put "sync", to: "sync#update"
       post "trial", to: "trials#create"
+      get "billing", to: "billing#show"
+      post "billing/checkout", to: "billing#checkout"
+      post "billing/portal", to: "billing#portal"
       put "push_token", to: "push_tokens#update"
       delete "push_token", to: "push_tokens#destroy"
       get "push_key", to: "push_tokens#key"
@@ -46,6 +49,7 @@ Rails.application.routes.draw do
   end
 
   post "webhooks/revenuecat", to: "webhooks/revenuecat#create"
+  post "webhooks/stripe", to: "webhooks/stripe#create"
 
   # The web app (PWA). Paths with a file extension are static files in public/app.
   get "app", to: "app_shell#show"

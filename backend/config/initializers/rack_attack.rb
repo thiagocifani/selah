@@ -75,6 +75,10 @@ class Rack::Attack
     bearer.call(req) if req.post? && req.path == "/api/v1/messages"
   end
 
+  throttle("billing/token", limit: 20, period: 1.hour) do |req|
+    bearer.call(req) if req.post? && req.path.start_with?("/api/v1/billing/")
+  end
+
   throttle("trial/token", limit: 20, period: 1.hour) do |req|
     bearer.call(req) if req.post? && req.path == "/api/v1/trial"
   end

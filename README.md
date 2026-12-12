@@ -67,10 +67,11 @@ The code for everything below is in place; each item needs an account or a decis
   native module, so build again after the changes are committed: `npx eas-cli@latest build -p android --profile
   preview`. iPhone needs an Apple Developer membership. The bundle id and Android package are `com.thiagocifani.selah`
   (`com.selahbible.app` was already taken at Apple); they cannot change after the first store submission.
-- **The web app sells nothing.** In the PWA "Try 7 days free" starts a real 7-day trial on the server
-  (`POST /api/v1/trial`, once per install), so every study loads during it. When it ends there is nothing to buy
-  on the web: "Subscribe" there is still the demo and the server refuses the studies. Selling on the web would
-  need RevenueCat Web Billing.
+- **Selling in the web app (Stripe).** The code is in place and off until three variables are set on Heroku:
+  `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` (steps in `backend/README.md`). With them,
+  the paywall in the PWA opens Stripe Checkout (7 days free with a card, then monthly) and a "manage
+  subscription" link opens Stripe's portal. Without them the PWA keeps its free 7-day trial
+  (`POST /api/v1/trial`, once per install) and has nothing to sell after it.
 
 - **Notifications.** The evening reminder (20:00 on days with no reading yet, or with a plan's goal still open;
   it names the streak at risk and the plan's next chapter) works in any build once the reader turns notifications

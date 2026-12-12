@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -34,6 +34,39 @@ export default function PaywallScreen() {
   const trialAvailable = status === 'none' && offer?.trial === true;
   const fallbackPrice = PRICE[state.locale];
   const privacy = privacyUrl(state.locale);
+  // Back from Stripe's payment page: "success" until the server has heard from Stripe too.
+  const { checkout } = useLocalSearchParams<{ checkout?: string }>();
+  const [slow, setSlow] = useState(false);
+  const confirming = checkout === 'success' && !active ? (slow ? 'slow' : 'waiting') : null;
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+  useEffect(() => {
+    if (checkout !== 'success' || active) return;
+    let cancelled = false;
+    (async () => {
+      // Stripe tells the server within a few seconds; ask until it has, for half a minute.
+      for (let attempt = 0; attempt < 15 && !cancelled; attempt += 1) {
+        await actions.refreshPurchases();
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+      if (!cancelled) setSlow(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [checkout, active, actions]);
+
+  const manage = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      await purchases.manage?.();
+    } catch {
+      setProblem('paywall_store_unavailable');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -78,7 +111,7 @@ export default function PaywallScreen() {
 
   return (
     <View style={styles.screen}>
-      <SheetHeader title={t('premium')} closeLabel={t('close')} onClose={() => router.back()} />
+      <SheetHeader title={t('premium')} closeLabel={t('close')} onClose={close} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.column}>
           <Text style={styles.title}>{t('paywall_title')}</Text>
@@ -96,7 +129,20 @@ export default function PaywallScreen() {
           </View>
 
           {active ? (
-            <Text style={styles.terms}>{t('paywall_active')}</Text>
+            <>
+              <Text style={styles.terms}>{t('paywall_active')}</Text>
+              {purchases.manage && !purchases.isDemo && (
+                <PressableScale style={styles.secondary} disabled={busy} accessibilityRole="button" onPress={manage}>
+                  <Text style={styles.secondaryLabel}>{t('paywall_manage')}</Text>
+                </PressableScale>
+              )}
+              {problem && <Text style={styles.problem}>{t(problem)}</Text>}
+            </>
+          ) : confirming ? (
+            <View style={styles.waiting}>
+              {confirming === 'waiting' && <ActivityIndicator color={Colors.accent} />}
+              <Text style={styles.terms}>{t(confirming === 'waiting' ? 'paywall_confirming' : 'paywall_confirm_slow')}</Text>
+            </View>
           ) : offer === undefined ? (
             <View style={styles.waiting}>
               <ActivityIndicator color={Colors.accent} />
@@ -121,7 +167,7 @@ export default function PaywallScreen() {
               />
               <Text style={styles.terms}>
                 {t(terms, { price: offer.price })}
-                {!purchases.isDemo && ` ${t('paywall_renews')}`}
+                {!purchases.isDemo && ` ${t(Platform.OS === 'web' ? 'paywall_renews_web' : 'paywall_renews')}`}
               </Text>
               {problem && (
                 <Text style={styles.problem} accessibilityLiveRegion="polite">
@@ -178,7 +224,7 @@ const styles = StyleSheet.create({
   secondaryLabel: { fontFamily: Fonts.sans, fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
   demo: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 17, textAlign: 'center', color: Colors.textTertiary },
   problem: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, textAlign: 'center', color: Colors.flame },
-  waiting: { minHeight: 56, alignItems: 'center', justifyContent: 'center' },
+  waiting: { minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: Spacing.four },
   legalLink: { minHeight: 44, justifyContent: 'center' },
   legalLabel: { fontFamily: Fonts.sans, fontSize: 13, color: Colors.textTertiary, textDecorationLine: 'underline' },

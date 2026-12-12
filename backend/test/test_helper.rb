@@ -10,6 +10,9 @@ StudyGenerator.client_builder = ->(_api_key) { raise "Real Claude API calls are 
 PushSender.transport = ->(_messages) { raise "Real push notifications are not allowed in tests" }
 PushSender.web_transport = ->(*) { raise "Real push notifications are not allowed in tests" }
 
+# Nor Stripe.
+StripeApi.transport = ->(_method, _path, _params) { raise "Real Stripe calls are not allowed in tests" }
+
 module ActiveSupport
   class TestCase
     parallelize(workers: :number_of_processors)

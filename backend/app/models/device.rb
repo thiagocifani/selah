@@ -39,6 +39,7 @@ class Device < ApplicationRecord
   validates :password, length: { in: PASSWORD_LENGTH }, allow_nil: true
   validate { errors.add(:password, :too_long, count: 72) if password && password.bytesize > 72 }
   validates :revenuecat_user_id, uniqueness: true, allow_nil: true
+  validates :stripe_customer_id, uniqueness: true, allow_nil: true
   validate do
     errors.add(:display_name, :blocked) if display_name_changed? && WordFilter.blocked?(display_name)
     errors.add(:username, :blocked) if username_changed? && WordFilter.blocked?(username)
@@ -94,6 +95,34 @@ class Device < ApplicationRecord
     start = claimed && claimed.between?(TRIAL_DAYS.days.ago, now) ? claimed : now
     update!(trial_started_at: start, premium_until: [ premium_until, start + TRIAL_DAYS.days ].compact.max)
     self
+  end
+
+  STRIPE_ACTIVE = %w[trialing active past_due].freeze
+
+  def stripe_subscribed?
+    stripe_period_end.present? && stripe_period_end.future?
+  end
+
+  # Takes a subscription as Stripe describes it (a webhook event's object). While it runs,
+  # access lasts until the end of the period Stripe has been paid for; once it is over, access
+  # ends, unless something else (a store purchase) is carrying it further.
+  def apply_stripe_subscription!(subscription)
+    time = ->(value) { Time.zone.at(value) if value.to_i.positive? }
+    period_end = time.(subscription["current_period_end"]) || time.(subscription.dig("items", "data", 0, "current_period_end"))
+    previous = stripe_period_end
+
+    self.stripe_customer_id ||= subscription["customer"].presence
+    self.trial_started_at ||= time.(subscription["trial_start"])
+
+    if STRIPE_ACTIVE.include?(subscription["status"]) && period_end
+      self.stripe_period_end = period_end
+      self.premium_until = [ premium_until, period_end ].compact.max
+    else
+      ended = [ time.(subscription["ended_at"]) || Time.current, Time.current ].min
+      self.stripe_period_end = ended
+      self.premium_until = ended if premium_until && previous && premium_until <= previous
+    end
+    save!
   end
 
   def premium?
