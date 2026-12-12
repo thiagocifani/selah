@@ -354,9 +354,28 @@ export async function resendConfirmation(locale: Locale): Promise<EmailRequest> 
   }
 }
 
-/** Tells the server this phone wants push notifications for the account it is signed in to. */
-export async function registerPushToken(token: string, locale: Locale): Promise<void> {
-  await request(locale, '/api/v1/push_token', { method: 'PUT', body: JSON.stringify({ token, platform: Platform.OS }) });
+/** Where pushes for this install go: a phone's Expo token, or a browser's subscription (endpoint and keys). */
+export type PushAddress = { token: string; keys?: { p256dh: string; auth: string } };
+/** A reminder the server delivers to a browser at `at` (ms since epoch). A phone schedules its own. */
+export type PushReminder = { at: number; title: string; body: string; url: string };
+
+/** The key a browser subscribes to this server's pushes with. Throws when it cannot be read. */
+export async function fetchPushKey(locale: Locale): Promise<string> {
+  const res = await request(locale, '/api/v1/push_key');
+  if (!res.ok) throw new Error(`push_key: ${res.status}`);
+  return ((await res.json()) as { key: string }).key;
+}
+
+/**
+ * Tells the server this install wants push notifications for the account it is signed in to.
+ * `reminders`, when given, replaces the reminders the server holds for this browser.
+ */
+export async function registerPushToken(address: PushAddress, locale: Locale, reminders?: PushReminder[]): Promise<void> {
+  const res = await request(locale, '/api/v1/push_token', {
+    method: 'PUT',
+    body: JSON.stringify({ ...address, platform: Platform.OS, ...(reminders ? { reminders } : {}) }),
+  });
+  if (!res.ok) throw new Error(`push_token: ${res.status}`);
 }
 
 /** Stops push notifications to this phone. Uses the stored account only: it never creates one. */

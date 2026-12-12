@@ -10,9 +10,16 @@ import { AndroidImportance } from 'expo-notifications';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-export const notificationsSupported = true;
+import type { PushAddress } from './api';
 
-export type LocalReminder = { at: number; title: string; body: string };
+export const notificationsSupported = true;
+/** Only the web app can be in a browser that needs it installed first. */
+export const notificationsNeedInstall = false;
+/** The phone shows its own reminders; nothing is asked of the server. */
+export const remindersOnServer = false;
+
+/** `url` is the screen a tap opens: "/" for the feed, "/plan/john" for a plan. */
+export type LocalReminder = { at: number; title: string; body: string; url: string };
 
 const IN_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
@@ -27,7 +34,10 @@ Notifications.setNotificationHandler({
 });
 
 /** Asks the reader for permission (once; later calls only read the answer). */
-export async function requestPermission(channels: { reminders: string; messages: string }): Promise<boolean> {
+export async function requestPermission(
+  channels: { reminders: string; messages: string },
+  _pushKey: () => Promise<string>,
+): Promise<boolean> {
   if (Platform.OS === 'android') {
     // Android shows these names in the app's notification settings.
     await Notifications.setNotificationChannelAsync('reminders', {
@@ -50,7 +60,7 @@ export async function scheduleReminders(reminders: LocalReminder[]): Promise<voi
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const reminder of reminders) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: reminder.title, body: reminder.body, data: { url: '/' } },
+      content: { title: reminder.title, body: reminder.body, data: { url: reminder.url } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.at, channelId: 'reminders' },
     });
   }
@@ -63,14 +73,14 @@ export async function cancelReminders(): Promise<void> {
 let cachedToken: string | null = null;
 
 /** This phone's address for pushes, or null when it has none (Expo Go, simulator, no credentials). */
-export async function pushToken(): Promise<string | null> {
-  if (cachedToken) return cachedToken;
+export async function pushAddress(_pushKey: () => Promise<string>): Promise<PushAddress | null> {
+  if (cachedToken) return { token: cachedToken };
   if (IN_EXPO_GO) return null;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
   if (!projectId) return null;
   try {
     cachedToken = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    return cachedToken;
+    return { token: cachedToken };
   } catch {
     return null;
   }

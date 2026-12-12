@@ -12,7 +12,7 @@ import { LOCALE_NAMES, LOCALES, TRANSLATION_NAMES, type TKey } from '@/i18n';
 import { apiConfigured } from '@/lib/api';
 import { accessStatus, trialDaysLeft } from '@/lib/entitlement';
 import { GOAL_OPTIONS } from '@/lib/game';
-import { notificationsSupported } from '@/lib/notifications';
+import { notificationsNeedInstall, notificationsSupported } from '@/lib/notifications';
 import { useStore } from '@/lib/store';
 
 const select = () => {
@@ -52,12 +52,32 @@ export default function SettingsScreen() {
                 icon="bell"
                 tint="purple"
                 title={t('notif_section')}
-                body={t(notifDenied ? 'notif_denied' : state.notifications ? 'notif_on_body' : 'notif_off_body')}
+                body={t(
+                  notifDenied
+                    ? Platform.OS === 'web'
+                      ? 'notif_denied_web'
+                      : 'notif_denied'
+                    : state.notifications
+                      ? 'notif_on_body'
+                      : 'notif_off_body',
+                )}
                 trailing={t(state.notifications ? 'on' : 'off')}
                 trailingOn={state.notifications}
                 accessibilityLabel={t(state.notifications ? 'notif_turn_off' : 'notif_turn_on')}
                 onPress={toggleNotifications}
               />
+            )}
+            {/* Safari on an iPhone has no notifications until the app is on the Home Screen: say how. */}
+            {notificationsNeedInstall && (
+              <View style={styles.row} accessible accessibilityLabel={`${t('notif_section')}. ${t('notif_install')}`}>
+                <View style={[styles.iconBadge, { backgroundColor: Tints.purple.bg }]}>
+                  <Icon name="bell" size={18} color={Tints.purple.ink} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle}>{t('notif_section')}</Text>
+                  <Text style={styles.rowBody}>{t('notif_install')}</Text>
+                </View>
+              </View>
             )}
           </View>
 

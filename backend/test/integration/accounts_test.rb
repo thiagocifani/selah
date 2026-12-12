@@ -78,7 +78,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :ok
-    assert_equal %w[chapters device entitlement notes progress saved], json.keys.sort
+    assert_equal %w[chapters device entitlement notes plans progress saved], json.keys.sort
     assert_equal [ 120, 10, 4 ], json["progress"].values_at("xp", "daily_goal", "goals_met")
     assert_equal [ "43-3-16", "19-23-1" ], json["saved"]
     assert_equal "2026-12-05T10:00:00Z", json["entitlement"]["trial_started_at"]
@@ -132,6 +132,27 @@ class AccountsTest < ActionDispatch::IntegrationTest
       { "43-3-16" => "God gave first.\n\nFor the whole world.", "19-23-1" => "I lack nothing.", "1-1-1" => "Beginning." },
       device.progress!.reload.notes
     )
+  end
+
+  test "plans: sync stores them, joins two phones and leaves them alone when not sent" do
+    device = create_device
+    john = { started_at: 1_765_500_000_000, per_day: 2, done: [ "43-1" ], day: "2026-12-12", day_count: 1 }
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { plans: { john: john } }
+    assert_response :ok
+    assert_equal john.stringify_keys, json["plans"]["john"]
+
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { plans: { john: john.merge(done: [ "43-2" ], day_count: 2) }, saved: [] }
+    assert_equal [ %w[43-1 43-2], 2 ], json["plans"]["john"].values_at("done", "day_count")
+
+    # An older app does not send plans at all.
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { saved: [ "19-23-1" ] }
+    assert_equal %w[43-1 43-2], json["plans"]["john"]["done"]
+
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { plans: { john: { started_at: john[:started_at], removed: true } } }
+    assert_equal({ "started_at" => john[:started_at], "removed" => true }, json["plans"]["john"])
+
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { plans: { john: { started_at: "x" } } }
+    assert_equal [ 422, "invalid_params" ], [ response.status, json["error"] ]
   end
 
   test "sync rejects malformed notes" do

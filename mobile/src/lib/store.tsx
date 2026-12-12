@@ -3,6 +3,7 @@ import { getLocales } from 'expo-localization';
 import { createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState as NativeAppState } from 'react-native';
 
+import { chapterRef, findPlan, planChapters } from '@/data/plans';
 import { type Locale, pickLocale, type TKey, translate } from '@/i18n';
 
 import { adoptAccount, type AccountSnapshot, toSyncPayload } from './account';
@@ -10,6 +11,7 @@ import * as api from './api';
 import { type Entitlement, initialEntitlement, isPremium, withServerEntitlement } from './entitlement';
 import { dayKey, initialProgress, planReminders, type Progress, type ReadEvents, recordRead } from './game';
 import * as notifications from './notifications';
+import { followed, markReadEverywhere, type Plans, planStatus, startRun, stopRun, unread } from './plans';
 import { purchases } from './purchases';
 
 const STORAGE_KEY = 'selah.state.v1';
@@ -25,6 +27,8 @@ export type AppState = {
   notes: Record<string, string>;
   /** Verses whose note changed here and has not reached the account yet. */
   noteEdits: string[];
+  /** Reading plans the reader follows (or stopped following), by plan id. */
+  plans: Plans;
   /** Public name shown on this person's comments; null until they choose one. */
   displayName: string | null;
   /** Unique handle friends use to send this person a verse; null until they choose one. */
@@ -35,7 +39,7 @@ export type AppState = {
   emailVerified: boolean;
   /** True while something changed here that the account has not received yet. */
   unsynced: boolean;
-  /** The reader turned notifications on for this phone (evening reminder, verses from friends). */
+  /** The reader turned notifications on here (evening reminder, verses from friends). */
   notifications: boolean;
   entitlement: Entitlement;
 };
@@ -52,15 +56,24 @@ type Actions = {
   setNote(verseId: string, text: string): void;
   /** Marks a chapter as read; it earns XP like a verse, once per day. */
   markChapter(book: number, chapter: number): ReadEvents;
+  /** Starts following a plan, from its first chapter. `perDay` is the daily goal in chapters; 0 for none. */
+  startPlan(planId: string, perDay: number): void;
+  /** Changes the daily goal of a plan being followed; 0 removes it. */
+  setPlanPace(planId: string, perDay: number): void;
+  /** Stops following a plan. Chapters read stay read in the Bible. */
+  stopPlan(planId: string): void;
   /** The three purchase actions resolve to whether Plus is active afterwards, and reject when the store fails. */
   startTrial(): Promise<boolean>;
   subscribe(): Promise<boolean>;
   restore(): Promise<boolean>;
   /** Tells the server about a trial started where there is no store (the web app). Safe to repeat. */
   claimTrial(): Promise<void>;
-  /** Registers this phone for pushes again; on launch, when notifications are on. */
-  registerPush(): Promise<void>;
-  /** Turns notifications on or off for this phone. Resolves false when the phone refused permission. */
+  /**
+   * Registers this install for pushes again; on launch, when notifications are on. In the web
+   * app `reminders` are the ones the server should deliver, replacing those it holds.
+   */
+  registerPush(reminders?: api.PushReminder[]): Promise<void>;
+  /** Turns notifications on or off here. Resolves false when permission was refused. */
   setNotifications(on: boolean): Promise<boolean>;
   /** Asks the store what this buyer owns; on launch and after the account on this phone changes. */
   refreshPurchases(): Promise<void>;
@@ -94,6 +107,7 @@ function defaults(): AppState {
     chapters: [],
     notes: {},
     noteEdits: [],
+    plans: {},
     displayName: null,
     username: null,
     email: null,
@@ -113,6 +127,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const latest = useRef(state);
   const syncing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The reminders the server last took from this browser, so the same list is not sent twice. */
+  const sentReminders = useRef<string | null>(null);
 
   const actions = useMemo<Actions>(() => {
     const store = (next: AppState) => {
@@ -161,22 +177,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       return isPremium(entitlement, Date.now());
     };
-    // Points pushes for this phone at the account it is signed in to. Quietly does nothing offline.
-    const registerPush = async () => {
+    const pushKey = () => api.fetchPushKey(latest.current.locale);
+    // Points pushes for this install at the account it is signed in to. Quietly does nothing offline.
+    const registerPush = async (reminders?: api.PushReminder[]) => {
       if (!latest.current.notifications || !api.apiConfigured) return;
       try {
-        const token = await notifications.pushToken();
-        if (token) await api.registerPushToken(token, latest.current.locale);
+        const address = await notifications.pushAddress(pushKey);
+        if (address) await api.registerPushToken(address, latest.current.locale, reminders);
       } catch {
-        // The next launch tries again.
+        // The next launch tries again, and so does the next change to the reminders.
+        if (reminders) sentReminders.current = null;
       }
     };
     const unregisterPush = async () => {
+      sentReminders.current = null;
       try {
-        const token = await notifications.pushToken();
-        if (token) await api.unregisterPushToken(token);
+        const address = await notifications.pushAddress(pushKey);
+        if (address) await api.unregisterPushToken(address.token);
       } catch {
-        // The server forgets the phone anyway the first time a push to it bounces.
+        // The server forgets the install anyway the first time a push to it bounces.
       }
     };
     // Without a store, the trial this phone started has to be told to the server, which is
@@ -202,10 +221,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setNotifications: async (on) => {
         if (on) {
           const s = latest.current;
-          const granted = await notifications.requestPermission({
-            reminders: translate(s.locale, 'notif_channel_reminders'),
-            messages: translate(s.locale, 'notif_channel_messages'),
-          });
+          const granted = await notifications.requestPermission(
+            { reminders: translate(s.locale, 'notif_channel_reminders'), messages: translate(s.locale, 'notif_channel_messages') },
+            pushKey,
+          );
           if (!granted) return false;
           store({ ...latest.current, notifications: true });
           registerPush();
@@ -247,8 +266,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const id = `${book}-${chapter}`;
         const { progress, events } = recordRead(s.progress, `chapter-${id}`, dayKey(new Date()), s.dailyGoal);
         const chapters = s.chapters.includes(id) ? s.chapters : [...s.chapters, id];
-        commit({ ...s, progress, chapters });
+        // A chapter read counts in every plan that has it, wherever it was opened from.
+        const plans = markReadEverywhere(s.plans, planChapters, id, dayKey(new Date()));
+        commit({ ...s, progress, chapters, plans });
         return events;
+      },
+      startPlan: (planId, perDay) => {
+        const s = latest.current;
+        if (!findPlan(planId)) return;
+        // A run started later replaces an earlier one, on this phone and on the account.
+        const startedAt = Math.max(Date.now(), (s.plans[planId]?.startedAt ?? 0) + 1);
+        commit({ ...s, plans: { ...s.plans, [planId]: startRun(startedAt, perDay) } });
+      },
+      setPlanPace: (planId, perDay) => {
+        const s = latest.current;
+        const run = s.plans[planId];
+        if (!run || run.removed || run.perDay === perDay) return;
+        commit({ ...s, plans: { ...s.plans, [planId]: { ...run, perDay } } });
+      },
+      stopPlan: (planId) => {
+        const s = latest.current;
+        const run = s.plans[planId];
+        if (!run || run.removed) return;
+        commit({ ...s, plans: { ...s.plans, [planId]: stopRun(run) } });
       },
       startTrial: async () => {
         const premium = setEntitlement(await purchases.startTrial(latest.current.entitlement));
@@ -285,7 +325,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         if (latest.current.unsynced) await sync();
-        // Verses sent to the account stop buzzing this phone; its own reminders carry on.
+        // Verses sent to the account stop reaching this install; its own reminders carry on.
         await unregisterPush();
         await api.signOut();
         store({ ...defaults(), locale: latest.current.locale, notifications: latest.current.notifications });
@@ -356,16 +396,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [actions]);
 
   // Plans the coming week's evening reminders again whenever what they say could change.
-  const { notifications: notify, locale, progress } = state;
+  // A phone schedules them itself; a browser cannot, so the web app hands them to the server.
+  const { notifications: notify, locale, progress, plans } = state;
   useEffect(() => {
     if (!hydrated || !notify) return;
-    const plan = planReminders(progress, new Date()).map(({ at, streak }) => ({
-      at,
-      title: streak > 0 ? translate(locale, 'reminder_streak_title', { n: streak }) : translate(locale, 'reminder_title'),
-      body: translate(locale, streak > 0 ? 'reminder_streak_body' : 'reminder_body'),
-    }));
-    notifications.scheduleReminders(plan).catch(() => {});
-  }, [hydrated, notify, locale, progress]);
+    const reminders = eveningReminders(progress, plans, locale, new Date());
+    if (!notifications.remindersOnServer) {
+      notifications.scheduleReminders(reminders).catch(() => {});
+      return;
+    }
+    const body = JSON.stringify(reminders);
+    if (body === sentReminders.current) return;
+    // Reading a few verses in a row changes nothing the reminders say; wait for the reader to pause.
+    const pause = setTimeout(() => {
+      sentReminders.current = body;
+      actions.registerPush(reminders);
+    }, 1500);
+    return () => clearTimeout(pause);
+  }, [hydrated, notify, locale, progress, plans, actions]);
 
   const store = useMemo<Store>(
     () => ({
@@ -379,6 +427,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   return <StoreContext value={store}>{children}</StoreContext>;
+}
+
+/**
+ * What each evening of the coming week should say. The streak comes first when one is at stake;
+ * a plan with a daily goal adds the chapter that is waiting, and a tap opens that plan.
+ */
+function eveningReminders(progress: Progress, plans: Plans, locale: Locale, now: Date): notifications.LocalReminder[] {
+  const today = dayKey(now);
+  const goal = followed(plans)
+    .map((id) => ({ plan: findPlan(id), run: plans[id] }))
+    .find(({ plan, run }) => plan && run.perDay > 0 && !planStatus(run, plan.chapters, today).finished);
+  const plan = goal?.plan;
+  const due = plan ? planStatus(goal.run, plan.chapters, today).dueToday > 0 : false;
+  const ref = plan ? chapterRef(unread(goal.run, plan.chapters, 1)[0], locale) : '';
+
+  return planReminders(progress, now, plan ? (due ? 'due' : 'met') : 'none').map((reminder) => {
+    const { at, streak } = reminder;
+    if (plan && reminder.plan) {
+      return {
+        at,
+        title: streak > 0 ? translate(locale, 'reminder_streak_title', { n: streak }) : translate(locale, 'reminder_plan_title', { ref }),
+        body:
+          streak > 0
+            ? translate(locale, 'reminder_streak_plan_body', { ref })
+            : translate(locale, 'reminder_plan_body', { plan: translate(locale, plan.title) }),
+        url: `/plan/${plan.id}`,
+      };
+    }
+    return {
+      at,
+      title: streak > 0 ? translate(locale, 'reminder_streak_title', { n: streak }) : translate(locale, 'reminder_title'),
+      body: translate(locale, streak > 0 ? 'reminder_streak_body' : 'reminder_body'),
+      url: '/',
+    };
+  });
 }
 
 export function useStore(): Store {

@@ -17,6 +17,8 @@ const ICONS = {
   book: { ios: 'book.fill', android: 'menu_book', web: 'menu_book' },
   lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
+  circle: { ios: 'circle', android: 'radio_button_unchecked', web: 'radio_button_unchecked' },
+  calendar: { ios: 'calendar', android: 'event', web: 'event' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
   snow: { ios: 'snowflake', android: 'ac_unit', web: 'ac_unit' },
   star: { ios: 'star.fill', android: 'star', web: 'star' },

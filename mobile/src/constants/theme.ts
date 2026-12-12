@@ -20,10 +20,8 @@ export const Colors = {
   accent: '#8A5A12',
   accentSoft: 'rgba(138,90,18,0.10)',
   onAccent: '#FFFFFF',
-  /** The logo's gold; for fills on dark surfaces, never for text on light ones. */
+  /** The logo's gold; for washes and glows, never for text or thin marks on light surfaces. */
   gold: '#E0AC4A',
-  /** The dark card: the one place the page inverts. */
-  ink: '#1F2A31',
   flame: '#E8590C',
   hairline: 'rgba(37,50,58,0.10)',
   glass: 'rgba(37,50,58,0.035)',
@@ -53,8 +51,8 @@ export const Lift = '0 10px 30px rgba(37,50,58,0.12), 0 1px 2px rgba(37,50,58,0.
 export const Gradients = {
   hero: 'linear-gradient(135deg, rgba(138,90,18,0.10) 0%, rgba(138,90,18,0.02) 62%)',
   sheet: 'radial-gradient(circle at 50% 0%, rgba(224,172,74,0.22) 0%, rgba(253,248,244,0) 46%)',
-  /** The dark card: slate with a little of the logo's gold in one corner. */
-  ink: 'radial-gradient(circle at 100% 0%, rgba(224,172,74,0.30) 0%, rgba(224,172,74,0) 58%), linear-gradient(140deg, #2D3D47 0%, #1A2329 100%)',
+  /** The level card: warm paper with the logo's gold glowing from one corner. */
+  level: 'radial-gradient(circle at 100% 0%, rgba(224,172,74,0.34) 0%, rgba(224,172,74,0) 62%), linear-gradient(140deg, #FFFDF8 0%, #FBF0DC 100%)',
 } as const;
 
 const sans = Platform.select({ ios: 'system-ui', web: 'var(--font-display)', default: 'normal' });

@@ -67,7 +67,8 @@ All bodies are JSON. Authenticated endpoints take `Authorization: Bearer <token>
 | `POST /api/v1/account/confirmation` | bearer | Sends the confirmation link again. `{"verified":true}` when there is nothing left to confirm. |
 | `POST /api/v1/password/reset` | none | Body `{email}`. Emails a link to choose a new password; answers `202` whether or not the address has an account. |
 | `POST /api/v1/trial` | bearer | Starts the 7-day free trial once for an install with no store behind it (the web app); asking again never extends it. In the phone apps the store starts the trial, through the webhook. |
-| `PUT /api/v1/push_token` | bearer | Body `{token, platform}`: this phone's Expo push token. `DELETE` with `{token}` removes it. |
+| `GET /api/v1/push_key` | bearer | `{key}`: the public key a browser subscribes to Web Push with. |
+| `PUT /api/v1/push_token` | bearer | A phone sends `{token, platform}` (its Expo push token). A browser sends `{token: <subscription endpoint>, platform: "web", keys: {p256dh, auth}, reminders: [{at, title, body, url}]}`; `reminders` (`at` in ms, at most 14, within 8 days) replaces the ones it sent before. `DELETE` with `{token}` removes it. `422` for an address that is neither. |
 | `POST /webhooks/revenuecat` | shared secret | `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`. |
 
 Use the device's `public_id` as the RevenueCat app user id (`Purchases.logIn(public_id)`); the webhook
@@ -93,19 +94,29 @@ working once the password changes. Changing the password does not sign other pho
 
 ### Push notifications
 
-When a verse is sent, `NotifyMessageJob` pushes "<name> sent you a verse" to every phone the recipient has
-registered, in the recipient's language, through Expo's push service (`PushSender`). Phones Expo reports as
-gone are forgotten. Set `EXPO_ACCESS_TOKEN` only if enhanced push security is on for the Expo project. The
-evening streak reminder is scheduled by the phone itself and never touches the server.
+When a verse is sent, `NotifyMessageJob` pushes "<name> sent you a verse" to everything the recipient has
+registered, in the recipient's language (`PushSender`): phones through Expo's push service, browsers through
+Web Push. Addresses reported as gone are forgotten. Set `EXPO_ACCESS_TOKEN` only if enhanced push security is
+on for the Expo project.
 
-### Moderation
+**Web Push** needs no configuration. The VAPID key pair is derived from `secret_key_base` (`WebPushKey`), and
+the contact in the signature is `CONTACT_EMAIL` when set, else the site's address. Only endpoints on the push
+services of Chrome, Firefox, Edge and Safari are accepted, so the server cannot be pointed at other hosts.
 
-- `WordFilter` refuses comments, names, usernames and notes containing a word from `config/blocked_words.yml`
-  (`422 {"error":"blocked_words"}`). Words that appear in the Bible translations the app uses are kept off the
-  list: after editing it, run `bin/rails bible:blocked_words` on a database with the Bible imported and expect none.
-- A comment is hidden after 3 reports.
-- `/admin` lists reported, hidden and all comments, and can keep, hide, delete a comment or ban its author.
-  A banned account can read but gets `403 {"error":"banned"}` when it comments or sends a verse.
+**The evening reminder.** A phone schedules it by itself and never touches the server. A browser cannot, so
+it uploads the reminders it wants for the next week (text already in the reader's language) with
+`PUT /push_token`, again whenever they change (a chapter read, a plan started). `ReminderTicker`, a thread
+started by Puma in one process (`config/puma.rb`), looks every minute for reminders that are due and pushes
+them. A reminder is sent at most once, up to a minute late, and is dropped instead of sent when it is more
+than 3 hours late (the dyno was asleep or restarting). With more than one web dyno each has its own ticker;
+a row lock keeps a reminder from going out twice.
+
+### Reading plans
+
+The plans themselves live in the app. The server only keeps, in `progresses.plans`, what each account follows:
+`{plan_id: {started_at, per_day, done: ["book-chapter"], day, day_count}}`, or `{started_at, removed: true}`
+for a plan the reader stopped. `PUT /api/v1/sync` and sign-in join both sides: the same run (same
+`started_at`) keeps every chapter either side has done; two different runs keep the later one.
 
 ## Deploying to Heroku
 

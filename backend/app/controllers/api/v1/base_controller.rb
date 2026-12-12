@@ -44,6 +44,7 @@ module Api
           saved: progress.saved,
           chapters: progress.chapters,
           notes: progress.notes,
+          plans: progress.plans,
           entitlement: entitlement_json(device)
         }
       end

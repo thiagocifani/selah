@@ -18,6 +18,7 @@ const phone: Syncable = {
   chapters: ['19-23'],
   notes: { '19-23-1': 'My shepherd.', '43-3-16': 'God gave first.' },
   noteEdits: ['43-3-16', '45-8-28'],
+  plans: {},
   displayName: null,
   username: null,
   email: null,

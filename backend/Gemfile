@@ -51,3 +51,5 @@ gem "anthropic", "~> 2.14"
 gem "rack-cors"
 # Request throttling
 gem "rack-attack"
+# Web Push: notifications for the installed web app (PWA)
+gem "web-push", "~> 3.1"

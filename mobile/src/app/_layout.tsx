@@ -16,9 +16,12 @@ const theme = {
   colors: { ...DefaultTheme.colors, background: Colors.background, card: Colors.background },
 };
 
-// A tapped notification opens the screen it is about: the feed for a reminder, the inbox for a verse.
+// A tapped notification opens the screen it is about: the inbox for a verse from a friend, the
+// plan for a reminder about it, and the feed (where the app already is) for any other reminder.
 const openFromNotification = (url: string) => {
-  if (url === '/inbox') router.push('/inbox' as Href);
+  const plan = /^\/plan\/([a-z0-9_]+)$/.exec(url);
+  if (plan) router.push({ pathname: '/plan/[id]', params: { id: plan[1] } });
+  else if (url === '/inbox') router.push('/inbox' as Href);
 };
 
 export default function RootLayout() {

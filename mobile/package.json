@@ -50,7 +50,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test scripts/game.test.ts scripts/moods.test.ts scripts/account.test.ts scripts/study-text.test.ts",
+    "test": "node --test scripts/game.test.ts scripts/moods.test.ts scripts/account.test.ts scripts/study-text.test.ts scripts/plans.test.ts",
     "build:verses": "node scripts/build-verses.mjs",
     "build:pwa": "node scripts/build-pwa.mjs"
   },

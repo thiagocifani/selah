@@ -38,6 +38,13 @@ if workers_count > 1
   preload_app!
 end
 
+# Evening reminders for the web app are delivered from a thread in the server: one process runs it.
+if workers_count > 1
+  before_worker_boot { |index| ReminderTicker.start if index.zero? }
+else
+  after_booted { ReminderTicker.start }
+end
+
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 

@@ -1,7 +1,7 @@
 en:
   privacy:
     title: Privacy policy
-    updated: Last updated on December 11, 2026
+    updated: Last updated on December 12, 2026
     intro:
       - Selah is an app for reading the Bible one verse at a time. This page says what the app and its server store about you, why, and how to have it removed.
       - "The short version: you can read without giving us anything that identifies you. We show no ads, use no advertising or analytics trackers, and do not sell or rent data to anyone."
@@ -14,8 +14,11 @@ en:
           - "Creating an account is optional. If you create one we store:"
         items:
           - your email address, and your password in a hashed form that we cannot read;
-          - your reading progress, namely streak, XP, daily goal, days read, saved verses, chapters read and the notes you write on verses, so it can follow you to another phone;
+          - your reading progress, namely streak, XP, daily goal, days read, saved verses, chapters read, the reading plans you follow and the notes you write on verses, so it can follow you to another phone;
           - when your free trial started and until when Selah Plus is active.
+      - heading: Notifications
+        body:
+          - Notifications are optional. If you turn them on we store the address your phone or browser creates to receive them on that install. In the web app we also store the text and time of the reminders for the coming days, because the server is what sends them. Turning notifications off deletes all of it.
       - heading: What you make public
         body:
           - The name you choose, your username, your comments and your likes are visible to other readers. Comments appear next to the verse for everyone reading in the same language. A verse you send to someone, and the note that goes with it, is visible to you and to that person.
@@ -30,6 +33,7 @@ en:
         items:
           - Heroku (Salesforce) hosts the server and its database, in the United States.
           - RevenueCat reports subscription status, as described above.
+          - Notifications reach your device through the push services of Expo, Apple and Google and, in a browser, through the browser's own service (Google, Mozilla, Microsoft or Apple).
           - An email delivery service sends the messages that confirm your address or reset your password, and for that it receives your email address.
       - heading: Technical data
         body:
