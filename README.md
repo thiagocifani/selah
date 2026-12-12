@@ -46,8 +46,9 @@ The code for everything below is in place; each item needs an account or a decis
 
 - **Store billing.** Purchases go through RevenueCat (`mobile/src/lib/purchases-store.ts`) in any build that
   carries a RevenueCat key; without one, and on the web, the app keeps the local demo (no money moves). To switch
-  it on: create the monthly subscription with a 7-day free introductory offer in App Store Connect and Google
-  Play, add both to a RevenueCat project under one entitlement named `plus` in the current offering, point
+  it on: create two subscriptions with a 7-day free introductory offer in App Store Connect and Google
+  Play (monthly at R$ 9,99 and yearly at R$ 95,90, which is 20% less than twelve months), add them to a
+  RevenueCat project under one entitlement named `plus`, as the Monthly and Annual packages of the current offering, point
   RevenueCat's webhook at `/webhooks/revenuecat` (see `backend/README.md`), then set
   `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` for the build
   (`eas env:create`, or the `env` block of a profile in `mobile/eas.json`) and build again.
@@ -55,6 +56,8 @@ The code for everything below is in place; each item needs an account or a decis
   simulates purchases on both platforms with no store account. The `production` profile has no key on
   purpose: it needs the real `appl_…` and `goog_…` keys, and a build with a Test Store key must never be
   submitted to a store.
+- **Address.** The site and API are at `https://theselahbible.com` (the builds and the store listing use it;
+  the old `herokuapp.com` address still answers). `www.theselahbible.com` is not set up on Heroku.
 - **Prices** shown in a store build are the ones the store reports, in the buyer's currency. `PRICE` in
   `mobile/src/i18n/index.ts` is only what the demo shows; keep it close to the real price.
 - **Email** (confirming an address, recovering a password) needs an SMTP provider: set `SMTP_ADDRESS`,
@@ -69,7 +72,8 @@ The code for everything below is in place; each item needs an account or a decis
   preview`. iPhone needs an Apple Developer membership. The bundle id and Android package are `com.thiagocifani.selah`
   (`com.selahbible.app` was already taken at Apple); they cannot change after the first store submission.
 - **Selling in the web app (Stripe).** The code is in place and off until three variables are set on Heroku:
-  `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` (steps in `backend/README.md`). With them,
+  `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_WEBHOOK_SECRET` (steps in `backend/README.md`). Add
+  `STRIPE_ANNUAL_PRICE_ID` to sell the yearly plan next to the monthly one. With them,
   the paywall in the PWA opens Stripe Checkout (7 days free with a card, then monthly) and a "manage
   subscription" link opens Stripe's portal. Without them the PWA keeps its free 7-day trial
   (`POST /api/v1/trial`, once per install) and has nothing to sell after it.

@@ -149,3 +149,18 @@ test('access with no end date stays open', () => {
   const next = entitlementFromStore(initialEntitlement, { ...bought, periodType: 'NORMAL', expirationDate: null }, T0);
   assert.equal(accessStatus(next, T0 + 3650 * DAY), 'subscribed');
 });
+
+// ---- Plans ----
+
+test('the yearly plan is offered first, with what it saves', async () => {
+  const { demoOffer, yearlySaving } = await import('../src/lib/purchases-plans.ts');
+  const offer = demoOffer({ monthly: 'R$ 9,99', annual: 'R$ 95,90', annualPerMonth: 'R$ 7,99' });
+  assert.deepEqual(offer.map((plan) => plan.id), ['annual', 'monthly']);
+  assert.deepEqual([offer[0].price, offer[0].perMonth, offer[0].saving], ['R$ 95,90', 'R$ 7,99', 20]);
+  assert.equal(offer[1].saving, undefined);
+
+  // R$ 9,99 a month against R$ 95,90 a year is the 20% the paywall promises.
+  assert.equal(yearlySaving(999, 9590), 20);
+  assert.equal(yearlySaving(999, 11988), undefined);
+  assert.equal(yearlySaving(0, 9590), undefined);
+});

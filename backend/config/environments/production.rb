@@ -56,7 +56,7 @@ Rails.application.configure do
 
   # Host of the links in emails; set APP_HOST once the app has its own domain.
   # The SMTP server itself is configured in config/initializers/mail.rb.
-  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "selah-bible-d8186edd8be6.herokuapp.com"), protocol: "https" }
+  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "theselahbible.com"), protocol: "https" }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

@@ -8,8 +8,8 @@
 // react-native-purchases is pinned to version 11: version 12 installs on iPhone through Swift
 // Package Manager only, which the rest of this app's native modules (CocoaPods) do not use yet.
 //
-// In RevenueCat: one entitlement, attached to a monthly subscription product (with a 7-day free
-// introductory offer) in the current offering. Expo Go has no native store module, so it stays
+// In RevenueCat: one entitlement, attached to a monthly and a yearly subscription product (each
+// with a 7-day free introductory offer), both in the current offering as its Monthly and Annual packages. Expo Go has no native store module, so it stays
 // on the demo.
 
 import Constants, { ExecutionEnvironment } from 'expo-constants';
@@ -17,7 +17,8 @@ import { Platform } from 'react-native';
 import RevenueCat, { type CustomerInfo, PURCHASES_ERROR_CODE, type PurchasesPackage } from 'react-native-purchases';
 
 import type { Entitlement } from './entitlement';
-import type { Offer, Purchases } from './purchases';
+import type { Purchases } from './purchases';
+import { type Offer, type Plan, type PlanId, yearlySaving } from './purchases-plans';
 import { entitlementFromStore } from './store-entitlement';
 
 const API_KEY = Platform.select({
@@ -47,10 +48,11 @@ function ready(): Promise<void> {
   return attempt;
 }
 
-/** The monthly package of the current offering, or the first one it has. */
-async function monthlyPackage(): Promise<PurchasesPackage | null> {
+/** The current offering's package for a plan. Monthly falls back to whatever the offering has. */
+async function packageFor(plan: PlanId): Promise<PurchasesPackage | null> {
   const offering = (await RevenueCat.getOfferings()).current;
-  return offering?.monthly ?? offering?.availablePackages[0] ?? null;
+  if (plan === 'annual') return offering?.annual ?? null;
+  return offering?.monthly ?? offering?.availablePackages.find((pack) => pack !== offering.annual) ?? null;
 }
 
 function read(current: Entitlement, customer: CustomerInfo): Entitlement {
@@ -62,9 +64,9 @@ function cancelled(error: unknown): boolean {
   return e?.userCancelled === true || e?.code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR;
 }
 
-async function buy(current: Entitlement): Promise<Entitlement> {
+async function buy(current: Entitlement, plan: PlanId): Promise<Entitlement> {
   await ready();
-  const pack = await monthlyPackage();
+  const pack = await packageFor(plan);
   if (!pack) throw new Error('purchases: nothing on sale');
   try {
     const { customerInfo } = await RevenueCat.purchasePackage(pack);
@@ -83,14 +85,32 @@ const revenueCat: Purchases = {
   async offer(): Promise<Offer | null> {
     try {
       await ready();
-      const product = (await monthlyPackage())?.product;
-      if (!product) return null;
-      // Google Play describes the trial as a free phase of the plan; the App Store as an introductory price of 0.
-      const plan = product.defaultOption;
-      return {
-        price: plan?.fullPricePhase?.price.formatted ?? product.priceString,
-        trial: plan ? plan.freePhase !== null : product.introPrice?.price === 0,
+      const describe = async (id: PlanId): Promise<(Plan & { amount: number }) | null> => {
+        const product = (await packageFor(id))?.product;
+        if (!product) return null;
+        // Google Play describes the trial as a free phase of the plan; the App Store as an introductory price of 0.
+        const option = product.defaultOption;
+        return {
+          id,
+          price: option?.fullPricePhase?.price.formatted ?? product.priceString,
+          trial: option ? option.freePhase !== null : product.introPrice?.price === 0,
+          perMonth: id === 'annual' ? (product.pricePerMonthString ?? undefined) : undefined,
+          amount: product.price,
+        };
       };
+      const monthly = await describe('monthly');
+      const annual = await describe('annual');
+      if (!monthly && !annual) return null;
+      const plans: Offer = [];
+      if (annual) {
+        const { amount, ...plan } = annual;
+        plans.push({ ...plan, saving: monthly ? yearlySaving(monthly.amount, amount) : undefined });
+      }
+      if (monthly) {
+        const { amount: _amount, ...plan } = monthly;
+        plans.push(plan);
+      }
+      return plans;
     } catch {
       return null;
     }

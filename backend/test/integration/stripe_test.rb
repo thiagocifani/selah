@@ -11,7 +11,8 @@ class StripeTest < ActionDispatch::IntegrationTest
     StripeApi.transport = ->(method, path, params) {
       @calls << [ method, path, params ]
       case path
-      when %r{/v1/prices/} then { "unit_amount" => 1490, "currency" => "brl" }
+      when "/v1/prices/price_year" then { "unit_amount" => 9590, "currency" => "brl" }
+      when %r{/v1/prices/} then { "unit_amount" => 999, "currency" => "brl" }
       when "/v1/checkout/sessions" then { "url" => "https://checkout.stripe.test/session" }
       when "/v1/billing_portal/sessions" then { "url" => "https://billing.stripe.test/portal" }
       end
@@ -54,12 +55,34 @@ class StripeTest < ActionDispatch::IntegrationTest
   test "billing says the price, whether a trial is left and whether there is something to manage" do
     stripe do
       get "/api/v1/billing", headers: auth(@device)
-      assert_equal({ "enabled" => true, "amount" => 1490, "currency" => "brl", "trial_available" => true, "manageable" => false }, json)
+      assert_equal({ "enabled" => true, "plans" => [ { "id" => "monthly", "amount" => 999, "currency" => "brl" } ],
+                     "amount" => 999, "currency" => "brl", "trial_available" => true, "manageable" => false }, json)
 
       @device.update!(trial_started_at: 10.days.ago, stripe_customer_id: "cus_1")
       get "/api/v1/billing", headers: auth(@device)
       assert_equal [ false, true ], json.values_at("trial_available", "manageable")
       assert_equal 1, @calls.count { |_, path, _| path.include?("/v1/prices/") }, "the price is asked once and remembered"
+    end
+  end
+
+  test "with a yearly price there are two plans, and checkout sells the one asked for" do
+    stripe do
+      with_env("STRIPE_ANNUAL_PRICE_ID" => "price_year") do
+        get "/api/v1/billing", headers: auth(@device)
+        assert_equal [ { "id" => "monthly", "amount" => 999, "currency" => "brl" }, { "id" => "annual", "amount" => 9590, "currency" => "brl" } ],
+                     json["plans"]
+
+        post "/api/v1/billing/checkout", params: { plan: "annual" }, headers: auth(@device), as: :json
+        assert_equal [ { price: "price_year", quantity: 1 } ], @calls.last.last[:line_items]
+        assert_equal 7, @calls.last.last[:subscription_data][:trial_period_days]
+
+        post "/api/v1/billing/checkout", params: { plan: "lifetime" }, headers: auth(@device), as: :json
+        assert_response :unprocessable_entity
+      end
+
+      # Without a yearly price, asking for it is refused rather than sold as monthly.
+      post "/api/v1/billing/checkout", params: { plan: "annual" }, headers: auth(@device), as: :json
+      assert_response :unprocessable_entity
     end
   end
 

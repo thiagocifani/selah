@@ -48,7 +48,7 @@ READ TOGETHER
 GO DEEPER WITH SELAH PLUS
 Tap any verse for a deep study: what it means in plain words, the historical and literary context, key words in the original Greek and Hebrew, cross-references and questions for reflection. Studies are prepared with the help of AI, instructed to follow mainstream scholarship, stay denominationally neutral and say when scholars disagree. They are a study aid, not a replacement for your church.
 
-Reading, your streak and your progress are free, with no time limit. Selah Plus is a monthly subscription with a 7-day free trial; cancel before the trial ends and you pay nothing.
+Reading, your streak and your progress are free, with no time limit. Selah Plus is a monthly or yearly subscription (the yearly plan costs 20% less) with a 7-day free trial; cancel before the trial ends and you pay nothing.
 
 YOUR PROGRESS GOES WITH YOU
 Create an account and your streak, XP and saved verses follow you to a new phone.
@@ -57,5 +57,5 @@ In English (King James Version), Portuguese (Bíblia Livre) and Spanish (Reina-V
 
 ## Links
 
-- Privacy policy: https://selah-bible-d8186edd8be6.herokuapp.com/en/privacy
-- Marketing / support URL: https://selah-bible-d8186edd8be6.herokuapp.com/en
+- Privacy policy: https://theselahbible.com/en/privacy
+- Marketing / support URL: https://theselahbible.com/en

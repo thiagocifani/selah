@@ -48,7 +48,7 @@ LEIA COM OUTRAS PESSOAS
 VÁ MAIS FUNDO COM O SELAH PLUS
 Toque em qualquer versículo para abrir um estudo profundo: o significado em palavras simples, o contexto histórico e literário, palavras-chave no grego e no hebraico originais, referências cruzadas e perguntas para reflexão. Os estudos são preparados com a ajuda de IA, orientada a seguir o consenso acadêmico, manter neutralidade entre denominações e dizer quando os estudiosos divergem. São um apoio ao estudo, não um substituto da sua igreja.
 
-Ler, manter a sequência e acompanhar o progresso é grátis, sem limite de tempo. O Selah Plus é uma assinatura mensal com 7 dias de teste grátis; cancele antes do fim do teste e não pague nada.
+Ler, manter a sequência e acompanhar o progresso é grátis, sem limite de tempo. O Selah Plus é uma assinatura mensal ou anual (o plano anual sai 20% mais barato) com 7 dias de teste grátis; cancele antes do fim do teste e não pague nada.
 
 SEU PROGRESSO ACOMPANHA VOCÊ
 Crie uma conta e sua sequência, seu XP e seus versículos salvos vão com você para um telefone novo.
@@ -57,5 +57,5 @@ Em português (Bíblia Livre), espanhol (Reina-Valera 1909) e inglês (King Jame
 
 ## Links
 
-- Privacy policy: https://selah-bible-d8186edd8be6.herokuapp.com/pt/privacy
-- Marketing / support URL: https://selah-bible-d8186edd8be6.herokuapp.com/pt
+- Privacy policy: https://theselahbible.com/pt/privacy
+- Marketing / support URL: https://theselahbible.com/pt

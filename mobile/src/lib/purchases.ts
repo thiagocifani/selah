@@ -7,10 +7,10 @@
 // flow can still be exercised. No money moves in the demo.
 
 import { type Entitlement, extendSubscription, startTrial } from './entitlement';
+import { type DemoPrices, demoOffer, type Offer, type PlanId } from './purchases-plans';
 import { storePurchases } from './purchases-store';
 
-/** What the store is selling: the monthly price as the store formats it, and whether it starts with a free trial. */
-export type Offer = { price: string; trial: boolean };
+export type { DemoPrices, Offer, Plan, PlanId } from './purchases-plans';
 
 export interface Purchases {
   readonly isDemo: boolean;
@@ -19,12 +19,12 @@ export interface Purchases {
    * (POST /webhooks/revenuecat) matches purchases to accounts by it.
    */
   setBuyer(publicId: () => Promise<string>): void;
-  /** The subscription on sale, or null when the store cannot be reached. */
-  offer(fallbackPrice: string): Promise<Offer | null>;
-  /** Starts the subscription with its free trial. Resolves to `current` when the buyer cancels; throws when the store fails. */
-  startTrial(current: Entitlement): Promise<Entitlement>;
-  /** Starts the subscription. Resolves to `current` when the buyer cancels; throws when the store fails. */
-  subscribe(current: Entitlement): Promise<Entitlement>;
+  /** The plans on sale, or null when the store cannot be reached. */
+  offer(demo: DemoPrices): Promise<Offer | null>;
+  /** Starts the chosen plan with its free trial. Resolves to `current` when the buyer cancels; throws when the store fails. */
+  startTrial(current: Entitlement, plan: PlanId): Promise<Entitlement>;
+  /** Starts the chosen plan. Resolves to `current` when the buyer cancels; throws when the store fails. */
+  subscribe(current: Entitlement, plan: PlanId): Promise<Entitlement>;
   /** Brings back purchases made with the same store account. */
   restore(current: Entitlement): Promise<Entitlement>;
   /** What the store knows right now; called when the app opens. Never throws. */
@@ -39,14 +39,14 @@ export interface Purchases {
 export const demoPurchases: Purchases = {
   isDemo: true,
   setBuyer() {},
-  async offer(fallbackPrice) {
-    return { price: fallbackPrice, trial: true };
+  async offer(demo) {
+    return demoOffer(demo);
   },
   async startTrial(current) {
     return startTrial(current, Date.now());
   },
-  async subscribe(current) {
-    return extendSubscription(current, Date.now(), 30);
+  async subscribe(current, plan) {
+    return extendSubscription(current, Date.now(), plan === 'annual' ? 365 : 30);
   },
   async restore(current) {
     return current;

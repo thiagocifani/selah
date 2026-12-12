@@ -9,21 +9,27 @@ module Api
       # GET /api/v1/billing
       # Whether the web app sells anything, what it costs and what this account can do.
       def show
-        price = StripeApi.new.price if StripeApi.enabled?
+        plans = StripeApi.enabled? ? StripeApi.new.plans : []
+        monthly = plans.find { |plan| plan[:id] == "monthly" }
         render json: {
-          enabled: StripeApi.enabled? && price.present?,
-          amount: price&.dig(:amount),
-          currency: price&.dig(:currency),
+          enabled: monthly.present?,
+          plans: plans,
+          # The monthly price on its own, for versions of the app from before there were plans.
+          amount: monthly&.dig(:amount),
+          currency: monthly&.dig(:currency),
           trial_available: current_device.trial_started_at.nil?,
           manageable: current_device.stripe_customer_id.present?
         }
       end
 
-      # POST /api/v1/billing/checkout  → { url }: Stripe's payment page for the subscription.
+      # POST /api/v1/billing/checkout  { plan: "monthly" | "annual" }  → { url }: Stripe's payment page.
       def checkout
         return render json: { error: "already_subscribed" }, status: :conflict if current_device.stripe_subscribed?
 
-        render json: { url: StripeApi.new.checkout_url(current_device, return_to: paywall_url) }
+        plan = params[:plan].presence || "monthly"
+        return render json: { error: "invalid_params" }, status: :unprocessable_entity unless StripeApi.price_ids.key?(plan)
+
+        render json: { url: StripeApi.new.checkout_url(current_device, return_to: paywall_url, plan: plan) }
       rescue *UNREACHABLE => e
         unreachable(e)
       end

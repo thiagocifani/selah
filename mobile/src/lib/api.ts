@@ -143,9 +143,8 @@ export async function claimTrial(
 export type Billing = {
   /** False when the server sells nothing on the web: the app then keeps its free trial. */
   enabled: boolean;
-  /** The monthly price in the currency's smallest unit (cents), and the currency code. */
-  amount: number | null;
-  currency: string | null;
+  /** What is on sale: each price in the currency's smallest unit (cents), with the currency code. */
+  plans: { id: 'monthly' | 'annual'; amount: number; currency: string }[];
   trial_available: boolean;
   /** True once this account is a Stripe customer, so there is a subscription to manage. */
   manageable: boolean;
@@ -158,8 +157,8 @@ export async function fetchBilling(locale: Locale): Promise<Billing> {
 }
 
 /** The address of Stripe's payment page for the subscription, or null when this account already has one. */
-export async function startCheckout(locale: Locale): Promise<string | null> {
-  const res = await request(locale, '/api/v1/billing/checkout', { method: 'POST' });
+export async function startCheckout(plan: 'monthly' | 'annual', locale: Locale): Promise<string | null> {
+  const res = await request(locale, '/api/v1/billing/checkout', { method: 'POST', body: JSON.stringify({ plan }) });
   if (res.status === 409) return null;
   if (!res.ok) throw new Error(`checkout: ${res.status}`);
   return ((await res.json()) as { url: string }).url;

@@ -5,7 +5,8 @@
 
 import * as api from './api';
 import { type Entitlement, extendSubscription, startTrial } from './entitlement';
-import type { Offer, Purchases } from './purchases';
+import type { Purchases } from './purchases';
+import { demoOffer, type Offer, type Plan, type PlanId, yearlySaving } from './purchases-plans';
 
 let buyer: (() => Promise<string>) | null = null;
 /** What the server last said about billing; null until it has been asked. */
@@ -44,8 +45,8 @@ async function fromServer(current: Entitlement): Promise<Entitlement> {
 }
 
 /** Leaves for Stripe's payment page. The promise never settles: the page is going away. */
-async function checkout(current: Entitlement): Promise<Entitlement> {
-  const url = await api.startCheckout(LOCALE);
+async function checkout(current: Entitlement, plan: PlanId): Promise<Entitlement> {
+  const url = await api.startCheckout(plan, LOCALE);
   if (url === null) return fromServer(current);
   window.location.assign(url);
   return new Promise<Entitlement>(() => {});
@@ -58,16 +59,31 @@ const web: Purchases = {
   setBuyer(publicId) {
     buyer = publicId;
   },
-  async offer(fallbackPrice): Promise<Offer | null> {
+  async offer(demo): Promise<Offer | null> {
     const known = await ask();
-    if (!known?.enabled || known.amount === null || known.currency === null) return { price: fallbackPrice, trial: true };
-    return { price: priceLabel(known.amount, known.currency), trial: known.trial_available };
+    const monthly = known?.enabled ? known.plans.find((plan) => plan.id === 'monthly') : undefined;
+    if (!known || !monthly) {
+      return demoOffer(demo);
+    }
+    const trial = known.trial_available;
+    const plans: Plan[] = [{ id: 'monthly', price: priceLabel(monthly.amount, monthly.currency), trial }];
+    const annual = known.plans.find((plan) => plan.id === 'annual');
+    if (annual) {
+      plans.unshift({
+        id: 'annual',
+        price: priceLabel(annual.amount, annual.currency),
+        trial,
+        perMonth: priceLabel(Math.round(annual.amount / 12), annual.currency),
+        saving: yearlySaving(monthly.amount, annual.amount),
+      });
+    }
+    return plans;
   },
-  async startTrial(current) {
-    return (await ask())?.enabled ? checkout(current) : startTrial(current, Date.now());
+  async startTrial(current, plan) {
+    return (await ask())?.enabled ? checkout(current, plan) : startTrial(current, Date.now());
   },
-  async subscribe(current) {
-    return (await ask())?.enabled ? checkout(current) : extendSubscription(current, Date.now(), 30);
+  async subscribe(current, plan) {
+    return (await ask())?.enabled ? checkout(current, plan) : extendSubscription(current, Date.now(), plan === 'annual' ? 365 : 30);
   },
   async restore(current) {
     return (await ask())?.enabled ? fromServer(current) : current;

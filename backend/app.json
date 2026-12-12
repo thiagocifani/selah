@@ -96,6 +96,10 @@
     "STRIPE_WEBHOOK_SECRET": {
       "description": "Signing secret (whsec_...) of the Stripe webhook endpoint pointing at /webhooks/stripe. Without it every webhook gets 401 and nobody is given access.",
       "required": false
+    },
+    "STRIPE_ANNUAL_PRICE_ID": {
+      "description": "Id of the recurring yearly price (price_...) in Stripe. Optional: without it the web app sells only the monthly plan.",
+      "required": false
     }
   }
 }

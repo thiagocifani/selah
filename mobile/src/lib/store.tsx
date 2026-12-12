@@ -12,7 +12,7 @@ import { type Entitlement, initialEntitlement, isPremium, withServerEntitlement 
 import { dayKey, initialProgress, planReminders, type Progress, type ReadEvents, recordRead } from './game';
 import * as notifications from './notifications';
 import { followed, markReadEverywhere, type Plans, planStatus, startRun, stopRun, unread } from './plans';
-import { purchases } from './purchases';
+import { type PlanId, purchases } from './purchases';
 
 const STORAGE_KEY = 'selah.state.v1';
 
@@ -63,8 +63,8 @@ type Actions = {
   /** Stops following a plan. Chapters read stay read in the Bible. */
   stopPlan(planId: string): void;
   /** The three purchase actions resolve to whether Plus is active afterwards, and reject when the store fails. */
-  startTrial(): Promise<boolean>;
-  subscribe(): Promise<boolean>;
+  startTrial(plan: PlanId): Promise<boolean>;
+  subscribe(plan: PlanId): Promise<boolean>;
   restore(): Promise<boolean>;
   /** Tells the server about a trial started where there is no store (the web app). Safe to repeat. */
   claimTrial(): Promise<void>;
@@ -290,12 +290,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!run || run.removed) return;
         commit({ ...s, plans: { ...s.plans, [planId]: stopRun(run) } });
       },
-      startTrial: async () => {
-        const premium = setEntitlement(await purchases.startTrial(latest.current.entitlement));
+      startTrial: async (plan) => {
+        const premium = setEntitlement(await purchases.startTrial(latest.current.entitlement, plan));
         await claimTrial();
         return premium;
       },
-      subscribe: async () => setEntitlement(await purchases.subscribe(latest.current.entitlement)),
+      subscribe: async (plan) => setEntitlement(await purchases.subscribe(latest.current.entitlement, plan)),
       restore: async () => setEntitlement(await purchases.restore(latest.current.entitlement)),
       refreshPurchases: async () => {
         setEntitlement(await purchases.refresh(latest.current.entitlement));

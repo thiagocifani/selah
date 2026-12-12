@@ -69,8 +69,8 @@ All bodies are JSON. Authenticated endpoints take `Authorization: Bearer <token>
 | `POST /api/v1/trial` | bearer | Starts the 7-day free trial once for an install with no store behind it (the web app); asking again never extends it. In the phone apps the store starts the trial, through the webhook. |
 | `GET /api/v1/push_key` | bearer | `{key}`: the public key a browser subscribes to Web Push with. |
 | `PUT /api/v1/push_token` | bearer | A phone sends `{token, platform}` (its Expo push token). A browser sends `{token: <subscription endpoint>, platform: "web", keys: {p256dh, auth}, reminders: [{at, title, body, url}]}`; `reminders` (`at` in ms, at most 14, within 8 days) replaces the ones it sent before. `DELETE` with `{token}` removes it. `422` for an address that is neither. |
-| `GET /api/v1/billing` | bearer | Web billing: `{enabled, amount, currency, trial_available, manageable}`. `enabled` is false until Stripe is configured. |
-| `POST /api/v1/billing/checkout` | bearer | `{url}` of a Stripe Checkout page for the monthly subscription (7-day trial if the account never had one). |
+| `GET /api/v1/billing` | bearer | Web billing: `{enabled, plans: [{id, amount, currency}], trial_available, manageable}`. `enabled` is false until Stripe is configured. |
+| `POST /api/v1/billing/checkout` | bearer | Body `{plan: "monthly" \| "annual"}`. `{url}` of a Stripe Checkout page for that plan (7-day trial if the account never had one). |
 | `POST /api/v1/billing/portal` | bearer | `{url}` of Stripe's customer portal, to change the card or cancel. |
 | `POST /webhooks/stripe` | Stripe signature | Gives or ends access when a subscription changes. |
 | `POST /webhooks/revenuecat` | shared secret | `Authorization` must equal `REVENUECAT_WEBHOOK_AUTH`. |
@@ -101,7 +101,8 @@ working once the password changes. Changing the password does not sign other pho
 The web app sells the same subscription through Stripe once `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and
 `STRIPE_WEBHOOK_SECRET` are set. In the Stripe dashboard:
 
-1. Create a product with one recurring monthly price; its id is `STRIPE_PRICE_ID`.
+1. Create a product with a recurring monthly price; its id is `STRIPE_PRICE_ID`. For the yearly plan add a
+   recurring yearly price to the same product; its id is `STRIPE_ANNUAL_PRICE_ID` (optional).
 2. Add a webhook endpoint at `https://<app>/webhooks/stripe` listening to `checkout.session.completed` and the
    three `customer.subscription.*` events (created, updated, deleted); its signing secret is `STRIPE_WEBHOOK_SECRET`.
 3. Switch on the customer portal (Settings, Billing, Customer portal) so subscribers can cancel.

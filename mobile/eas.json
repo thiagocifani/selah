@@ -11,7 +11,7 @@
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://selah-bible-d8186edd8be6.herokuapp.com",
+        "EXPO_PUBLIC_API_URL": "https://theselahbible.com",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "test_KkZszCBmxkdErkntaRcvTGdTMLA",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "test_KkZszCBmxkdErkntaRcvTGdTMLA"
       }
@@ -22,7 +22,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://selah-bible-d8186edd8be6.herokuapp.com",
+        "EXPO_PUBLIC_API_URL": "https://theselahbible.com",
         "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "test_KkZszCBmxkdErkntaRcvTGdTMLA",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "test_KkZszCBmxkdErkntaRcvTGdTMLA"
       }
@@ -31,7 +31,7 @@
       "distribution": "store",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://selah-bible-d8186edd8be6.herokuapp.com"
+        "EXPO_PUBLIC_API_URL": "https://theselahbible.com"
       }
     }
   },

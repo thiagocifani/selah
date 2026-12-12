@@ -1,7 +1,8 @@
 # The few calls Selah makes to Stripe, which sells the subscription in the web app:
 # start a Checkout page, open the customer portal, read the price.
 #
-# Configured with STRIPE_SECRET_KEY and STRIPE_PRICE_ID (a recurring monthly price); the webhook
+# Configured with STRIPE_SECRET_KEY and STRIPE_PRICE_ID (a recurring monthly price), plus
+# STRIPE_ANNUAL_PRICE_ID for the yearly plan when there is one; the webhook
 # also needs STRIPE_WEBHOOK_SECRET. Without the first two, the web app keeps its free trial and
 # sells nothing.
 class StripeApi
@@ -30,6 +31,11 @@ class StripeApi
     ENV["STRIPE_SECRET_KEY"].present? && ENV["STRIPE_PRICE_ID"].present?
   end
 
+  # The plans on sale and the Stripe price behind each. The yearly one is optional.
+  def self.price_ids
+    { "monthly" => ENV["STRIPE_PRICE_ID"].presence, "annual" => ENV["STRIPE_ANNUAL_PRICE_ID"].presence }.compact
+  end
+
   # Stripe takes nested values as form fields: { a: { b: [ 1 ] } } is sent as "a[b][0]=1".
   def self.flatten(value, prefix = nil)
     case value
@@ -42,19 +48,27 @@ class StripeApi
 
   PRICE_TTL = 1.hour
   class << self
-    # The price last read from Stripe: [ price id, { amount:, currency: }, read at ].
+    # Prices last read from Stripe: { price id => [ { amount:, currency: }, read at ] }.
     attr_accessor :price_memo
   end
 
-  # { amount: 1490, currency: "brl" }, remembered for an hour in this process. Nil when Stripe
-  # cannot be reached.
-  def price
-    id, value, read_at = self.class.price_memo
-    return value if id == ENV["STRIPE_PRICE_ID"] && read_at > PRICE_TTL.ago
+  # [ { id: "monthly", amount: 999, currency: "brl" }, { id: "annual", … } ], each remembered
+  # for an hour in this process. A plan whose price cannot be read is left out.
+  def plans
+    self.class.price_ids.filter_map do |plan, price_id|
+      price = price(price_id)
+      { id: plan, **price } if price
+    end
+  end
 
-    data = call(:get, "/v1/prices/#{ENV['STRIPE_PRICE_ID']}")
+  def price(price_id)
+    memo = (self.class.price_memo ||= {})
+    value, read_at = memo[price_id]
+    return value if value && read_at > PRICE_TTL.ago
+
+    data = call(:get, "/v1/prices/#{price_id}")
     value = { amount: data["unit_amount"], currency: data["currency"] }
-    self.class.price_memo = [ ENV["STRIPE_PRICE_ID"], value, Time.current ]
+    memo[price_id] = [ value, Time.current ]
     value
   rescue Error, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError, JSON::ParserError => e
     Rails.logger.error("[stripe] could not read the price: #{e.message}")
@@ -63,10 +77,10 @@ class StripeApi
 
   # The address of a Checkout page for the monthly subscription. The account's public id rides
   # along on the subscription, which is how the webhook knows whom to give access to.
-  def checkout_url(device, return_to:)
+  def checkout_url(device, return_to:, plan: "monthly")
     params = {
       mode: "subscription",
-      line_items: [ { price: ENV["STRIPE_PRICE_ID"], quantity: 1 } ],
+      line_items: [ { price: self.class.price_ids.fetch(plan), quantity: 1 } ],
       client_reference_id: device.public_id,
       success_url: "#{return_to}?checkout=success",
       cancel_url: "#{return_to}?checkout=cancelled",
