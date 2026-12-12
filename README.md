@@ -105,12 +105,15 @@ Everything is in Portuguese, Spanish and English (`pt`, `es`, `en`).
 
 | Files | Size | Use |
 | --- | --- | --- |
-| `store/screenshots/ios-6.9/<locale>/` | 1320 × 2868 | App Store, iPhone 6.9" (the only size required; the app does not declare iPad support) |
+| `store/screenshots/ios-6.9/<locale>/` | 1320 × 2868 | App Store, iPhone 6.9" |
+| `store/screenshots/ios-6.3/<locale>/` | 1206 × 2622 | App Store, iPhone 6.1" and 6.3" |
+| `store/screenshots/ipad-13/<locale>/` | 2064 × 2752 | App Store, iPad 13" (the app supports iPad, full screen and portrait) |
 | `store/screenshots/android/<locale>/` | 1080 × 1920 (9:16, which Google Play requires) | Google Play, phone |
 | `store/listing/<locale>.md` | text | Name, subtitle, short description, promotional text, keywords and description, each within its store's length limit |
 | `store/icons/app-store-1024.png` | 1024 × 1024, no transparency | App Store Connect app icon |
 | `store/icons/google-play-512.png` | 512 × 512 | Google Play listing icon |
 | `store/banners/google-play-feature-1024x500-<locale>.png` | 1024 × 500 | Google Play feature graphic |
+| `store/banners/apple-<size>-<locale>.png` | 5244 × 2950, 3840 × 2560, 3840 × 1646, 1920 × 1280 | Landscape artwork for App Store Connect's asset uploader |
 | `store/banners/share-1200x630-<locale>.png` | 1200 × 630 | Link preview image (website, shared links) |
 | `store/banners/header-1500x500-<locale>.png` | 1500 × 500 | Header for social profiles or a web page |
 

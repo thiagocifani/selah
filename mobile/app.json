@@ -9,6 +9,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.thiagocifani.selah",
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "icon": "./assets/images/icon.png",
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "Selah saves the verse image you share to your photo library when you choose Save Image.",
