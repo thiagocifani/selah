@@ -60,7 +60,8 @@ export default function StudyScreen() {
   return (
     <View style={styles.screen}>
       <SheetHeader title={t(focus ? FOCUS_TITLE[focus] : 'study_title')} closeLabel={t('close')} onClose={() => router.back()} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+      {/* The shortcuts close the page, so only a little air is left under them. */}
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.two }]}>
         <View style={styles.column}>
           <Text style={styles.reference}>{verse.ref[state.locale]}</Text>
           <Text style={styles.verse}>{verse.text[state.locale]}</Text>
