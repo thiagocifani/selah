@@ -9,6 +9,7 @@ import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { findVerse } from '@/data/verses';
 import { apiConfigured } from '@/lib/api';
 import { useStore } from '@/lib/store';
+import type { StudyFocus } from '@/lib/study-text';
 
 type Row = { icon: IconName; label: string; hint?: string; tint?: string; onPress: () => void };
 
@@ -24,14 +25,19 @@ export default function VerseMenuScreen() {
   const saved = state.saved.includes(verse.id);
   const noted = verse.id in state.notes;
   const params = { id: verse.id };
+  // One part of the verse's study on its own. It is the same study, so it is written only once.
+  const part = (section: StudyFocus) => () => router.push({ pathname: '/study/[id]', params: { ...params, section } });
 
   const rows: Row[] = [
+    { icon: 'bulb', label: t('explain_easier'), hint: t('explain_hint'), onPress: part('summary') },
+    { icon: 'language', label: t('study_original'), hint: t('original_hint'), onPress: part('original_language') },
     {
       icon: 'book',
       label: t('go_deeper'),
       hint: t('deeper_hint'),
       onPress: () => router.push({ pathname: '/study/[id]', params }),
     },
+    { icon: 'link', label: t('related_verses'), hint: t('related_hint'), onPress: part('cross_references') },
     ...(apiConfigured
       ? ([
           { icon: 'comment', label: t('comments'), onPress: () => router.push({ pathname: '/comments/[id]', params }) },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { Study } from '../src/data/studies.ts';
-import { sectionText, type StudyLabels, studyText } from '../src/lib/study-text.ts';
+import { asStudyFocus, sectionText, type StudyLabels, studyText } from '../src/lib/study-text.ts';
 
 const labels: StudyLabels = {
   summary: 'In plain words',
@@ -51,4 +51,12 @@ test('a section the study left empty is not titled', () => {
   assert.equal(text.includes('ORIGINAL LANGUAGE'), false);
   assert.equal(text.includes('CROSS-REFERENCES'), false);
   assert.ok(text.includes('TO REFLECT'));
+});
+
+test('one section on its own keeps the verse above it, and only known sections can be asked for', () => {
+  const text = studyText(study, { reference: 'John 3:16', text: 'For God so loved the world' }, labels, 'cross_references');
+  assert.equal(text, 'John 3:16\n“For God so loved the world”\n\nCROSS-REFERENCES\nRomans 5:8: Christ died for us.\n\n1 John 4:9: God sent his Son.');
+  assert.deepEqual(['summary', 'original_language', 'cross_references', 'application', undefined, ['summary']].map(asStudyFocus), [
+    'summary', 'original_language', 'cross_references', null, null, null,
+  ]);
 });

@@ -15,11 +15,26 @@ import type { Locale, TKey } from '@/i18n';
 import { fetchStudy } from '@/lib/api';
 import { isPremium } from '@/lib/entitlement';
 import { useStore } from '@/lib/store';
-import { sectionText, type StudyLabels, type StudySection, studyText } from '@/lib/study-text';
+import {
+  asStudyFocus,
+  sectionText,
+  STUDY_SECTIONS,
+  type StudyFocus,
+  type StudyLabels,
+  type StudySection,
+  studyText,
+} from '@/lib/study-text';
 
 // A browser with no share sheet (most desktops) gets no Share shortcut: Copy covers it.
 const CAN_SHARE = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && 'share' in navigator);
 const COPIED_MS = 1600;
+
+// Opened from the verse menu on one section, the sheet is named after what was asked for.
+const FOCUS_TITLE: Record<StudyFocus, TKey> = {
+  summary: 'explain_easier',
+  original_language: 'study_original',
+  cross_references: 'related_verses',
+};
 
 const LOCKED_SECTIONS: TKey[] = [
   'study_summary',
@@ -31,24 +46,33 @@ const LOCKED_SECTIONS: TKey[] = [
 ];
 
 export default function StudyScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
   const { state, now, t } = useStore();
   const insets = useSafeAreaInsets();
   const verse = findVerse(id);
   const premium = isPremium(state.entitlement, now);
+  // "See the full study" opens the rest in place: it is the same study, already loaded.
+  const [full, setFull] = useState(false);
+  const focus = full ? null : asStudyFocus(section);
 
   if (!verse) return null;
 
   return (
     <View style={styles.screen}>
-      <SheetHeader title={t('study_title')} closeLabel={t('close')} onClose={() => router.back()} />
+      <SheetHeader title={t(focus ? FOCUS_TITLE[focus] : 'study_title')} closeLabel={t('close')} onClose={() => router.back()} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.column}>
           <Text style={styles.reference}>{verse.ref[state.locale]}</Text>
           <Text style={styles.verse}>{verse.text[state.locale]}</Text>
           <View style={styles.rule} />
           {premium ? (
-            <StudyBody key={`${verse.id}-${state.locale}`} verse={verse} locale={state.locale} />
+            <StudyBody
+              key={`${verse.id}-${state.locale}`}
+              verse={verse}
+              locale={state.locale}
+              focus={focus}
+              onFull={() => setFull(true)}
+            />
           ) : (
             <View style={styles.locked}>
               <Text style={styles.lockedTitle}>{t('study_locked_title')}</Text>
@@ -73,7 +97,18 @@ export default function StudyScreen() {
   );
 }
 
-function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
+function StudyBody({
+  verse,
+  locale,
+  focus,
+  onFull,
+}: {
+  verse: Verse;
+  locale: Locale;
+  /** Show only this section, when the study has it. */
+  focus: StudyFocus | null;
+  onFull: () => void;
+}) {
   const { state, t, actions } = useStore();
   const bundled = BUNDLED_STUDIES[verse.id]?.[locale];
   const [remote, setRemote] = useState<Study | 'loading' | 'failed' | 'locked'>('loading');
@@ -134,7 +169,10 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
     greek: t('greek'),
     hebrew: t('hebrew'),
   };
-  const whole = () => studyText(study, { reference: verse.ref[locale], text: verse.text[locale] }, labels);
+  // A study may have no original-language words or cross-references: then there is nothing to focus on.
+  const only = focus && sectionText(study, focus, labels) !== '' ? focus : undefined;
+  // What Copy and Share hand over: what is on screen, under the verse.
+  const whole = () => studyText(study, { reference: verse.ref[locale], text: verse.text[locale] }, labels, only);
   const copy = async (what: StudySection | 'all') => {
     const done = await Clipboard.setStringAsync(what === 'all' ? whole() : sectionText(study, what, labels)).catch(() => false);
     if (done) setCopied(what);
@@ -151,52 +189,72 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
   const note = state.notes[verse.id];
   const openNote = () => router.push({ pathname: '/note/[id]', params: { id: verse.id } });
 
-  return (
-    <View style={styles.sections}>
-      <Section {...section('summary')}>
+  const blocks: Record<StudySection, React.ReactNode> = {
+    summary: (
+      <Section key="summary" {...section('summary')}>
         <Text style={styles.lead}>{study.summary}</Text>
       </Section>
-      <Section {...section('historical_context')} tint="cool">
+    ),
+    historical_context: (
+      <Section key="historical_context" {...section('historical_context')} tint="cool">
         <Text style={styles.paragraph}>{study.historical_context}</Text>
       </Section>
-      <Section {...section('literary_context')}>
+    ),
+    literary_context: (
+      <Section key="literary_context" {...section('literary_context')}>
         <Text style={styles.paragraph}>{study.literary_context}</Text>
       </Section>
-      {study.original_language.length > 0 && (
-        <Section {...section('original_language')}>
-          {study.original_language.map((w) => (
-            <View key={w.word} style={styles.word}>
-              <View style={styles.wordHead}>
-                <Text style={styles.wordOriginal}>{w.word}</Text>
-                <Text style={styles.wordMeta}>
-                  {w.transliteration} · {t(w.language)}
-                </Text>
-              </View>
-              <Text style={styles.paragraph}>{w.meaning}</Text>
+    ),
+    original_language: study.original_language.length > 0 && (
+      <Section key="original_language" {...section('original_language')}>
+        {study.original_language.map((w) => (
+          <View key={w.word} style={styles.word}>
+            <View style={styles.wordHead}>
+              <Text style={styles.wordOriginal}>{w.word}</Text>
+              <Text style={styles.wordMeta}>
+                {w.transliteration} · {t(w.language)}
+              </Text>
             </View>
-          ))}
-        </Section>
-      )}
-      {study.cross_references.length > 0 && (
-        <Section {...section('cross_references')}>
-          {study.cross_references.map((c) => (
-            <View key={c.reference} style={styles.cross}>
-              <Text style={styles.crossRef}>{c.reference}</Text>
-              <Text style={styles.paragraph}>{c.note}</Text>
-            </View>
-          ))}
-        </Section>
-      )}
-      <Section {...section('reflection_questions')}>
+            <Text style={styles.paragraph}>{w.meaning}</Text>
+          </View>
+        ))}
+      </Section>
+    ),
+    cross_references: study.cross_references.length > 0 && (
+      <Section key="cross_references" {...section('cross_references')}>
+        {study.cross_references.map((c) => (
+          <View key={c.reference} style={styles.cross}>
+            <Text style={styles.crossRef}>{c.reference}</Text>
+            <Text style={styles.paragraph}>{c.note}</Text>
+          </View>
+        ))}
+      </Section>
+    ),
+    reflection_questions: (
+      <Section key="reflection_questions" {...section('reflection_questions')}>
         {study.reflection_questions.map((q) => (
           <Text key={q} style={styles.question}>
             {q}
           </Text>
         ))}
       </Section>
-      <Section {...section('application')} tint="warm">
+    ),
+    application: (
+      <Section key="application" {...section('application')} tint="warm">
         <Text style={styles.paragraph}>{study.application}</Text>
       </Section>
+    ),
+  };
+
+  return (
+    <View style={styles.sections}>
+      {(only ? [only] : STUDY_SECTIONS).map((key) => blocks[key])}
+      {only && (
+        <PressableScale style={styles.more} onPress={onFull}>
+          <Icon name="book" size={18} color={Colors.accent} />
+          <Text style={styles.moreLabel}>{t('study_full')}</Text>
+        </PressableScale>
+      )}
 
       {note !== undefined && (
         <PressableScale style={styles.note} accessibilityHint={t('note')} onPress={openNote}>
@@ -349,6 +407,16 @@ const styles = StyleSheet.create({
   action: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 6 },
   actionLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '500', color: Colors.textSecondary },
   actionLabelOn: { color: Colors.accent },
+  more: {
+    minHeight: 52,
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    backgroundColor: Colors.accentSoft,
+  },
+  moreLabel: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', color: Colors.accent },
   locked: { gap: Spacing.three },
   lockedTitle: { fontFamily: Fonts.serif, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, color: Colors.text },
   lockedList: { gap: 12, paddingVertical: Spacing.two },

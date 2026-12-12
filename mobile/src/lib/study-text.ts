@@ -23,6 +23,13 @@ export const STUDY_SECTIONS: StudySection[] = [
   'application',
 ];
 
+/** The sections that can be opened on their own from the verse menu. */
+export type StudyFocus = 'summary' | 'original_language' | 'cross_references';
+
+export function asStudyFocus(value: unknown): StudyFocus | null {
+  return value === 'summary' || value === 'original_language' || value === 'cross_references' ? value : null;
+}
+
 export type StudyLabels = Record<StudySection | Study['original_language'][number]['language'], string>;
 
 /** The body of one section, without its title. Empty when the study has nothing there. */
@@ -41,9 +48,15 @@ export function sectionText(study: Study, section: StudySection, labels: StudyLa
   }
 }
 
-/** The whole study: the verse, then every section under its title. */
-export function studyText(study: Study, verse: { reference: string; text: string }, labels: StudyLabels): string {
-  const sections = STUDY_SECTIONS.map((section) => ({ title: labels[section], body: sectionText(study, section, labels) }))
+/** The verse, then every section under its title; with `only`, just that section. */
+export function studyText(
+  study: Study,
+  verse: { reference: string; text: string },
+  labels: StudyLabels,
+  only?: StudySection,
+): string {
+  const sections = STUDY_SECTIONS.filter((section) => !only || section === only)
+    .map((section) => ({ title: labels[section], body: sectionText(study, section, labels) }))
     .filter((section) => section.body !== '')
     .map((section) => `${section.title.toUpperCase()}\n${section.body}`);
   return [`${verse.reference}\n“${verse.text}”`, ...sections].join('\n\n');

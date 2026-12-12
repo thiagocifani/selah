@@ -11,7 +11,11 @@ class StudyGenerator
   class VerseNotFound < Error; end
   class GenerationFailed < Error; end
 
-  DEFAULT_MODEL = "claude-opus-5-5".freeze
+  # The cheapest current model. A study is written once per verse and language and then served
+  # from the studies table, so this is the whole cost of a verse.
+  DEFAULT_MODEL = "claude-haiku-5-5".freeze
+  # Haiku is cheap enough to let it think: the study has to get Greek, Hebrew and history right.
+  DEFAULT_EFFORT = "high".freeze
   MAX_TOKENS = 16_000
   # Studies are written by GenerateStudyJob, outside the request, so this can be generous.
   REQUEST_TIMEOUT = 120
@@ -177,14 +181,13 @@ class StudyGenerator
       max_tokens: MAX_TOKENS,
       system_: SYSTEM_PROMPT,
       messages: [ { role: "user", content: prompt } ],
-      output_config: { format: { type: :json_schema, schema: SCHEMA } },
-      # If the model declines for policy reasons, let the API retry on its default fallback model.
-      betas: [ FALLBACK_BETA ],
-      fallbacks: :default
+      output_config: { format: { type: :json_schema, schema: SCHEMA } }
     }
-    # Opus 5.5 defaults to medium effort; low keeps the wait for a first study short.
+    # If a larger model declines for policy reasons, let the API retry on its default fallback
+    # model. Haiku has no server-side fallback: a refusal there is a failed study (see #parse).
+    params.merge!(betas: [ FALLBACK_BETA ], fallbacks: :default) unless model.include?("haiku")
     # Set ANTHROPIC_EFFORT=none for models that reject the effort parameter.
-    effort = ENV.fetch("ANTHROPIC_EFFORT", "low")
+    effort = ENV.fetch("ANTHROPIC_EFFORT", DEFAULT_EFFORT)
     params[:output_config][:effort] = effort unless effort.blank? || effort == "none"
     params
   end

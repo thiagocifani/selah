@@ -20,8 +20,8 @@ Optional environment variables (see `.env.example`; Rails does not load `.env` f
 | Variable | Purpose |
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Claude API key for deep studies. Unset: the studies endpoint answers 503. |
-| `ANTHROPIC_MODEL` | Model for deep studies. Default `claude-opus-5-5`. |
-| `ANTHROPIC_EFFORT` | Effort for deep studies. Default `low`; `none` omits the parameter. |
+| `ANTHROPIC_MODEL` | Model for deep studies. Default `claude-haiku-5-5`, the cheapest. If this is set on the app, it wins over the default. |
+| `ANTHROPIC_EFFORT` | Effort for deep studies. Default `high`; `none` omits the parameter. |
 | `REVENUECAT_WEBHOOK_AUTH` | Exact `Authorization` header value RevenueCat sends. Unset: every webhook gets 401. |
 | `ADMIN_PASSWORD` | Password of the moderation screen at `/admin` (HTTP Basic, any username). Unset: `/admin` answers 404. |
 | `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | SMTP server for account emails. Unset: the email endpoints answer 503 and nothing is sent. |
@@ -115,7 +115,7 @@ The Heroku app must be built from this `backend/` directory. If `backend/` is it
 heroku create selah-api --stack heroku-24
 heroku addons:create heroku-postgresql:essential-0
 heroku config:set RAILS_MASTER_KEY="$(cat config/master.key)"
-heroku config:set ANTHROPIC_API_KEY=sk-ant-... ANTHROPIC_MODEL=claude-opus-5-5
+heroku config:set ANTHROPIC_API_KEY=sk-ant-...
 heroku config:set REVENUECAT_WEBHOOK_AUTH="$(openssl rand -hex 32)"
 git push heroku main
 heroku run BOOKS=43,19 bin/rails bible:import   # or without BOOKS for the whole Bible

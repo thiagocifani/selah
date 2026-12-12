@@ -53,6 +53,12 @@ en:
     faq:
       heading: Questions, answered
       items:
+      - q: "I tried reading the Bible before and gave up."
+        a: "Most people stop because they do not know where to pick up again. In Selah there is no place to get lost: swipe, and the next verse is already there. When you want more, read chapter by chapter. And if you miss a day, a streak freeze keeps your place."
+      - q: "Is it the actual Bible?"
+        a: "Yes. All 66 books, verse by verse, in the full text of each translation, with nothing summarised or paraphrased. Explanations sit next to the text, never in place of it."
+      - q: "Can I trust it?"
+        a: "Selah is new, so we have no big numbers to show yet. What you can check today: reading is free and needs no account, we show no ads and sell no data, and the privacy policy says exactly what we keep."
       - q: Is it really free?
         a: Yes. Reading the feed, your streak and your progress are free with no time limit. Only the deep studies are part of Selah Plus.
       - q: What happens after the 7-day trial?
