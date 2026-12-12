@@ -23,7 +23,8 @@ the database: run `bin/rails bible:import` once (production has it).
 
 `cd mobile && npm run build:pwa` exports the Expo web build, adds the manifest and service worker, and copies it
 to `backend/public/app`. That folder is committed, because Heroku only builds the Ruby app. Rebuild and commit it
-whenever the app changes.
+whenever the app changes. Each build keeps the bundles of the build it replaces (listed
+in `build-files.json`), so a tab that was open during a deploy can still load its screens.
 
 ## Deploy
 
