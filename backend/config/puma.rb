@@ -32,14 +32,16 @@ threads threads_count, threads_count
 port ENV.fetch("PORT", 3000)
 
 # Heroku sets WEB_CONCURRENCY from the dyno size; 0 keeps a single process locally.
+# Puma also reads that variable by itself and forks workers for any value of 1 or more, so the
+# app is preloaded in every such case: the hooks below need its classes to exist.
 workers_count = Integer(ENV.fetch("WEB_CONCURRENCY", 0))
-if workers_count > 1
+if workers_count >= 1
   workers workers_count
   preload_app!
 end
 
 # Evening reminders for the web app are delivered from a thread in the server: one process runs it.
-if workers_count > 1
+if workers_count >= 1
   before_worker_boot { |index| ReminderTicker.start if index.zero? }
 else
   after_booted { ReminderTicker.start }
