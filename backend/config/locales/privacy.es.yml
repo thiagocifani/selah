@@ -1,7 +1,7 @@
 es:
   privacy:
     title: Política de privacidad
-    updated: Actualizada el 11 de diciembre de 2026
+    updated: Actualizada el 12 de diciembre de 2026
     intro:
       - Selah es una app para leer la Biblia un versículo a la vez. Esta página explica qué guardan la app y su servidor sobre ti, por qué, y cómo pedir que se elimine.
       - "En resumen: puedes leer sin darnos nada que te identifique. No mostramos anuncios, no usamos rastreadores de publicidad ni de analítica y no vendemos ni alquilamos datos a nadie."
@@ -14,8 +14,11 @@ es:
           - "Crear una cuenta es opcional. Si la creas, guardamos:"
         items:
           - tu dirección de correo y tu contraseña en forma de hash, que no podemos leer;
-          - tu progreso de lectura, es decir, racha, XP, meta diaria, días leídos, versículos guardados y capítulos leídos, para que te acompañe en otro teléfono;
+          - tu progreso de lectura, es decir, racha, XP, meta diaria, días leídos, versículos guardados, capítulos leídos, los planes de lectura que sigues y las notas que escribes en los versículos, para que te acompañe en otro teléfono;
           - cuándo empezó tu prueba gratis y hasta cuándo está activo Selah Plus.
+      - heading: Notificaciones
+        body:
+          - Las notificaciones son opcionales. Si las activas, guardamos la dirección que tu teléfono o navegador crea para recibir avisos en esa instalación. En la app web guardamos también el texto y la hora de los recordatorios de los próximos días, porque es el servidor quien los envía. Desactivar las notificaciones borra todo eso.
       - heading: Lo que haces público
         body:
           - El nombre que eliges, tu nombre de usuario, tus comentarios y tus «me gusta» son visibles para otros lectores. Los comentarios aparecen junto al versículo para todos los que leen en el mismo idioma. Un versículo que envías a alguien, y la nota que lo acompaña, es visible para ti y para esa persona.
@@ -30,6 +33,7 @@ es:
         items:
           - Heroku (Salesforce) aloja el servidor y su base de datos, en Estados Unidos.
           - RevenueCat informa del estado de la suscripción, como se describe arriba.
+          - Las notificaciones llegan a tu dispositivo por los servicios de envío de Expo, Apple y Google y, en el navegador, por el servicio del propio navegador (Google, Mozilla, Microsoft o Apple).
           - Un servicio de envío de correo entrega los mensajes que confirman tu dirección o restablecen tu contraseña, y para ello recibe tu dirección de correo.
       - heading: Datos técnicos
         body:

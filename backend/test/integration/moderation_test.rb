@@ -155,7 +155,7 @@ class PrivacyTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "html[lang=?]", locale
       assert_select "h1", title
-      assert_select "h2", 12
+      assert_select "h2", 13
       assert_not_includes response.body, "translation missing"
 
       get "/#{locale}"

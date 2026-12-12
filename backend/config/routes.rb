@@ -18,6 +18,7 @@ Rails.application.routes.draw do
       post "trial", to: "trials#create"
       put "push_token", to: "push_tokens#update"
       delete "push_token", to: "push_tokens#destroy"
+      get "push_key", to: "push_tokens#key"
 
       # Community: likes and public comments on a verse.
       get "social", to: "social#index"

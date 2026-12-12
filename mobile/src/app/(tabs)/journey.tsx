@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge } from '@/components/badge';
 import { Icon, type IconName } from '@/components/icon';
+import { PlansEntry } from '@/components/plan-card';
 import { PressableScale } from '@/components/pressable-scale';
 import { BottomTabInset, CardShadow, Colors, Fonts, Gradients, MaxContentWidth, Spacing, type Tint, Tints } from '@/constants/theme';
 import type { TKey } from '@/i18n';
@@ -84,7 +85,7 @@ export default function JourneyScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BottomTabInset + Spacing.five }]}>
         {tab === 'progress' ? (
           <View style={styles.column}>
-            {/* Where the reader stands: the one dark card on the page. */}
+            {/* Where the reader stands: the one card with the logo's gold in it. */}
             <View style={styles.hero}>
               <View style={styles.heroTop}>
                 <View style={styles.levelBadge}>
@@ -147,6 +148,8 @@ export default function JourneyScreen() {
                 })}
               </View>
             </View>
+
+            <PlansEntry />
 
             <View style={styles.grid}>
               <Stat icon="flame" tint="orange" value={streak} label={t('stat_streak')} />
@@ -238,25 +241,25 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     borderRadius: 28,
     gap: Spacing.two,
-    backgroundColor: Colors.ink,
-    backgroundImage: Gradients.ink,
-    boxShadow: '0 12px 28px rgba(31,42,49,0.22)',
+    backgroundColor: '#FDF4E3',
+    backgroundImage: Gradients.level,
+    boxShadow: '0 0 0 1px rgba(138,90,18,0.10), 0 1px 2px rgba(138,90,18,0.05), 0 10px 24px rgba(138,90,18,0.08)',
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  levelBadge: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(224,172,74,0.18)' },
+  levelBadge: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(138,90,18,0.12)' },
   levelBadgeText: {
     fontFamily: Fonts.sans,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
-    color: Colors.gold,
+    color: Colors.accent,
   },
-  heroXp: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], color: 'rgba(255,255,255,0.78)' },
-  heroTitle: { marginTop: Spacing.two, fontFamily: Fonts.serif, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: '#FFFFFF' },
-  heroTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.14)', marginTop: Spacing.two },
-  heroFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: Colors.gold },
-  heroCaption: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, fontVariant: ['tabular-nums'], color: 'rgba(255,255,255,0.72)' },
+  heroXp: { fontFamily: Fonts.sans, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], color: Colors.textSecondary },
+  heroTitle: { marginTop: Spacing.two, fontFamily: Fonts.serif, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: Colors.text },
+  heroTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(138,90,18,0.14)', marginTop: Spacing.two },
+  heroFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: Colors.accent },
+  heroCaption: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19, fontVariant: ['tabular-nums'], color: Colors.textSecondary },
 
   card: { padding: 20, borderRadius: 24, backgroundColor: Colors.surface, boxShadow: CardShadow, gap: 12 },
   cardTitle: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', color: Colors.textSecondary },

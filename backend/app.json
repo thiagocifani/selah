@@ -28,7 +28,7 @@
     },
     "ANTHROPIC_MODEL": {
       "description": "Claude model used for deep studies. They are written by a background job, so the 30s request limit no longer applies.",
-      "value": "claude-sonnet-5-5",
+      "value": "claude-haiku-5-5",
       "required": false
     },
     "REVENUECAT_WEBHOOK_AUTH": {

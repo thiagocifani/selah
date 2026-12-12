@@ -1,7 +1,7 @@
 pt:
   privacy:
     title: Política de privacidade
-    updated: Atualizada em 11 de dezembro de 2026
+    updated: Atualizada em 12 de dezembro de 2026
     intro:
       - O Selah é um app para ler a Bíblia um versículo de cada vez. Esta página explica o que o app e o servidor guardam sobre você, por quê, e como pedir a remoção.
       - "Em resumo: você pode ler sem nos dar nada que identifique você. Não exibimos anúncios, não usamos rastreadores de publicidade ou de análise e não vendemos nem alugamos dados a ninguém."
@@ -14,8 +14,11 @@ pt:
           - "Criar uma conta é opcional. Se você criar, guardamos:"
         items:
           - seu endereço de e-mail e sua senha em forma de hash, que não conseguimos ler;
-          - seu progresso de leitura, isto é, sequência, XP, meta diária, dias lidos, versículos salvos e capítulos lidos, para que ele acompanhe você em outro telefone;
+          - seu progresso de leitura, isto é, sequência, XP, meta diária, dias lidos, versículos salvos, capítulos lidos, os planos de leitura que você segue e as notas que você escreve nos versículos, para que ele acompanhe você em outro telefone;
           - quando o seu teste grátis começou e até quando o Selah Plus está ativo.
+      - heading: Notificações
+        body:
+          - As notificações são opcionais. Se você as ativar, guardamos o endereço que o seu telefone ou navegador cria para receber avisos naquela instalação. No app para web guardamos também o texto e o horário dos lembretes dos próximos dias, porque é o servidor que os envia. Desativar as notificações apaga tudo isso.
       - heading: O que você torna público
         body:
           - O nome que você escolhe, seu nome de usuário, seus comentários e suas curtidas ficam visíveis para outros leitores. Os comentários aparecem junto ao versículo para todos que leem no mesmo idioma. Um versículo que você envia a alguém, e o recado que vai com ele, fica visível para você e para essa pessoa.
@@ -30,6 +33,7 @@ pt:
         items:
           - A Heroku (Salesforce) hospeda o servidor e o banco de dados, nos Estados Unidos.
           - O RevenueCat informa a situação da assinatura, como descrito acima.
+          - As notificações chegam ao seu aparelho pelos serviços de envio da Expo, da Apple e do Google e, no navegador, pelo serviço do próprio navegador (Google, Mozilla, Microsoft ou Apple).
           - Um serviço de envio de e-mail entrega as mensagens que confirmam seu endereço ou redefinem sua senha, e para isso recebe seu endereço de e-mail.
       - heading: Dados técnicos
         body:

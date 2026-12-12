@@ -4,7 +4,7 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, notifications (evening streak reminder, verse received), 7-day trial (RevenueCat), deep studies. PT / ES / EN. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, private notes on verses, reading plans with or without a daily goal, streaks/XP/goals, notifications in the apps and in the PWA (evening reminder about the streak and the plan, verse received), 7-day trial (RevenueCat), deep studies that can be saved, copied and shared. PT / ES / EN. |
 | `backend/` | Rails 8.1 API + landing page and privacy policy (`/pt`, `/es`, `/en`) + the PWA at `/app` + moderation at `/admin`. Deploys to Heroku. See `backend/README.md`. |
 | `store/` | Images for the store listings: screenshots, banners and icons. Not part of any build (`.easignore`). |
 
@@ -72,11 +72,20 @@ The code for everything below is in place; each item needs an account or a decis
   on the web: "Subscribe" there is still the demo and the server refuses the studies. Selling on the web would
   need RevenueCat Web Billing.
 
-- **Notifications.** The evening reminder (20:00 on days with no reading yet, planned a week ahead by the phone
-  itself) works in any build once the reader turns notifications on in Journey. The push sent when a friend
-  sends a verse goes through Expo's push service and needs push credentials in EAS: an FCM service account key
-  and `google-services.json` for Android (Firebase project), and an APNs key for iPhone (`eas credentials`).
-  Without them the app still works; that one notification simply does not arrive.
+- **Notifications.** The evening reminder (20:00 on days with no reading yet, or with a plan's goal still open;
+  it names the streak at risk and the plan's next chapter) works in any build once the reader turns notifications
+  on. The phone plans it a week ahead by itself. The push sent when a friend sends a verse goes through Expo's
+  push service and needs push credentials in EAS: an FCM service account key and `google-services.json` for
+  Android (Firebase project), and an APNs key for iPhone (`eas credentials`). Without them the app still works;
+  that one notification simply does not arrive.
+- **Notifications in the web app** use Web Push and need no setup: the server signs with a key pair derived from
+  `SECRET_KEY_BASE` (rotating that secret makes every browser subscribe again the next time the app opens). A
+  browser cannot schedule anything, so it uploads its week of reminders and a thread in the web dyno sends each
+  one at its time (see `backend/README.md`). On iPhone this only exists after Selah is added to the Home Screen
+  (iOS 16.4+); in a Safari tab the settings screen says so. Real delivery through Google's, Mozilla's and Apple's
+  push services has not been tried yet: test it once on a phone after the deploy.
+- **Reading plans** are a list built into the app (`mobile/src/data/plans.ts`), so adding one needs a new build
+  (or a PWA deploy). What a reader follows, their pace and the chapters done sync with the account.
 - **App Store screenshots** in `store/` are rendered from the web build (see below). Replace them with captures
   from a real iPhone build before submitting; Apple expects screenshots of the app as it runs on the device.
 

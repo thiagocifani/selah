@@ -74,4 +74,75 @@ class ProgressTest < ActiveSupport::TestCase
     end
     assert_equal 100, @progress.reload.xp
   end
+
+  test "notes never grow past the limits" do
+    long = "a" * Progress::MAX_NOTE_LENGTH
+    @progress.update!(notes: { "43-3-16" => long })
+    @progress.merge_lists!(saved: nil, chapters: nil, notes: { "43-3-16" => "more" }, union: true)
+    assert_equal({ "43-3-16" => long }, @progress.reload.notes)
+
+    full = (1..Progress::MAX_NOTES).to_h { |verse| [ "19-119-#{verse}", "x" ] }
+    @progress.update!(notes: full)
+    assert_raises(Progress::InvalidState) { @progress.merge_lists!(saved: nil, chapters: nil, notes: { "43-3-16" => "one more" }) }
+    assert_equal full, @progress.reload.notes
+
+    # Replacing one and deleting another still fits.
+    @progress.merge_lists!(saved: nil, chapters: nil, notes: { "19-119-1" => "", "43-3-16" => "one more" })
+    assert_equal Progress::MAX_NOTES, @progress.reload.notes.size
+  end
+
+  def run_of(started_at, done: [], per_day: 0, day: nil, day_count: 0)
+    { "started_at" => started_at, "per_day" => per_day, "done" => done, "day" => day, "day_count" => day_count }
+  end
+
+  def merge_plans(plans, union: false)
+    @progress.merge_lists!(saved: nil, chapters: nil, plans: plans, union: union)
+    @progress.reload.plans
+  end
+
+  test "plans: the same run on two phones is joined, and the pace follows the phone" do
+    merge_plans({ "john" => run_of(1000, done: %w[43-1 43-2], per_day: 1, day: "2026-12-10", day_count: 2) })
+    plans = merge_plans({ "john" => run_of(1000, done: %w[43-2 43-3], per_day: 3, day: "2026-12-11", day_count: 1) })
+    assert_equal run_of(1000, done: %w[43-1 43-2 43-3], per_day: 3, day: "2026-12-11", day_count: 1), plans["john"]
+
+    # The same day on both: the larger count is the truer one.
+    plans = merge_plans({ "john" => run_of(1000, done: %w[43-4], per_day: 3, day: "2026-12-11", day_count: 4) })
+    assert_equal [ 4, 4 ], [ plans["john"]["done"].size, plans["john"]["day_count"] ]
+  end
+
+  test "plans: starting again replaces the run, and a phone still on the old run is ignored" do
+    merge_plans({ "john" => run_of(1000, done: %w[43-1 43-2]) })
+    assert_equal run_of(2000), merge_plans({ "john" => run_of(2000) })["john"]
+    assert_equal run_of(2000), merge_plans({ "john" => run_of(1000, done: %w[43-1 43-2 43-3]) })["john"]
+  end
+
+  test "plans: a stopped plan stays stopped until it is started again" do
+    merge_plans({ "john" => run_of(1000, done: %w[43-1]), "psalms" => run_of(500, done: %w[19-1]) })
+    plans = merge_plans({ "john" => { "started_at" => 1000, "removed" => true } })
+    assert_equal({ "started_at" => 1000, "removed" => true }, plans["john"])
+    assert_equal %w[19-1], plans["psalms"]["done"], "a plan the phone did not mention is left alone"
+
+    assert plans["john"] == merge_plans({ "john" => run_of(1000, done: %w[43-1 43-2]) })["john"]
+    assert_equal run_of(3000), merge_plans({ "john" => run_of(3000) })["john"]
+  end
+
+  test "plans: a phone joining an account adds its chapters and takes the account's pace" do
+    merge_plans({ "john" => run_of(1000, done: %w[43-1], per_day: 2), "psalms" => { "started_at" => 10, "removed" => true } })
+    plans = merge_plans({ "john" => run_of(5000, done: %w[43-9], per_day: 5), "psalms" => run_of(5, done: %w[19-1]), "proverbs" => run_of(7) }, union: true)
+    assert_equal run_of(5000, done: %w[43-1 43-9], per_day: 2), plans["john"]
+    assert_equal %w[19-1], plans["psalms"]["done"], "the side still following the plan speaks"
+    assert_equal run_of(7), plans["proverbs"]
+  end
+
+  test "plans: malformed ones are refused and nothing changes" do
+    merge_plans({ "john" => run_of(1000, done: %w[43-1]) })
+    [
+      [ "john" ], { "John!" => run_of(1) }, { "john" => "x" }, { "john" => run_of(0) }, { "john" => run_of("soon") },
+      { "john" => run_of(1, done: %w[nope]) }, { "john" => run_of(1, per_day: Progress::MAX_PLAN_PACE + 1) },
+      { "john" => run_of(1, day: "yesterday") }, (1..Progress::MAX_PLANS + 1).to_h { |n| [ "plan#{n}", run_of(n) ] }
+    ].each do |plans|
+      assert_raises(Progress::InvalidState, plans.inspect) { @progress.merge_lists!(saved: nil, chapters: nil, plans: plans) }
+    end
+    assert_equal({ "john" => run_of(1000, done: %w[43-1]) }, @progress.reload.plans)
+  end
 end

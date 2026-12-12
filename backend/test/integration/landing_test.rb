@@ -7,7 +7,7 @@ class LandingTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "html[lang=?]", locale
       assert_select "h1", /#{text}/
-      assert_select "details", 5
+      assert_select "details", 8
     end
   end
 

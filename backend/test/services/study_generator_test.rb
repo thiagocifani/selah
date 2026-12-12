@@ -19,11 +19,14 @@ class StudyGeneratorTest < ActiveSupport::TestCase
     with_env("ANTHROPIC_MODEL" => nil, "ANTHROPIC_EFFORT" => nil) { generate(fake) }
 
     request = fake.requests.sole
-    assert_equal "claude-opus-5-5", request[:model]
+    assert_equal "claude-haiku-5-5", request[:model]
     assert_equal StudyGenerator::MAX_TOKENS, request[:max_tokens]
     assert_equal :json_schema, request.dig(:output_config, :format, :type)
     assert_equal StudyGenerator::SCHEMA, request.dig(:output_config, :format, :schema)
-    assert_equal "low", request.dig(:output_config, :effort)
+    assert_equal "high", request.dig(:output_config, :effort)
+    # Haiku has no server-side fallback, so none is asked for.
+    assert_not request.key?(:fallbacks)
+    assert_not request.key?(:betas)
     assert_equal [ "user" ], request[:messages].map { |m| m[:role] }
     assert_not request.key?(:temperature)
 
@@ -44,7 +47,10 @@ class StudyGeneratorTest < ActiveSupport::TestCase
   test "the model comes from ANTHROPIC_MODEL" do
     fake = FakeAnthropic.new(valid_study)
     with_env("ANTHROPIC_MODEL" => "claude-sonnet-5-5") { generate(fake) }
-    assert_equal "claude-sonnet-5-5", fake.requests.sole[:model]
+    request = fake.requests.sole
+    assert_equal "claude-sonnet-5-5", request[:model]
+    # A larger model may decline; the API then retries on its fallback model.
+    assert_equal [ :default, [ StudyGenerator::FALLBACK_BETA ] ], request.values_at(:fallbacks, :betas)
   end
 
   test "ANTHROPIC_EFFORT=none omits the effort parameter" do

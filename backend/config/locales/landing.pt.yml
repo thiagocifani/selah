@@ -53,6 +53,12 @@ pt:
     faq:
       heading: Perguntas, respondidas
       items:
+      - q: "Já tentei ler a Bíblia e desisti."
+        a: "Quase todo mundo para porque não sabe por onde continuar. No Selah não há como se perder: deslize e o próximo versículo já está esperando. Quando quiser mais, leia capítulo por capítulo. E, se você falhar um dia, a proteção de sequência guarda o seu lugar."
+      - q: "É a Bíblia de verdade?"
+        a: "Sim. Os 66 livros, versículo por versículo, no texto integral de cada tradução, sem resumo nem paráfrase. As explicações ficam ao lado do texto, nunca no lugar dele."
+      - q: "Dá para confiar?"
+        a: "O Selah é novo, então ainda não temos números para mostrar. O que você pode conferir agora: ler é grátis e não pede conta, não exibimos anúncios nem vendemos dados, e a política de privacidade diz exatamente o que guardamos."
       - q: É grátis mesmo?
         a: Sim. Ler o feed, manter sua sequência e acompanhar seu progresso é grátis, sem limite de tempo. Só os estudos profundos fazem parte do Selah Plus.
       - q: O que acontece depois dos 7 dias de teste?

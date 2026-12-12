@@ -1,18 +1,40 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
+import { PressableScale } from '@/components/pressable-scale';
 import { PrimaryButton } from '@/components/primary-button';
 import { SheetHeader } from '@/components/sheet-header';
-import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { CardShadow, Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { BUNDLED_STUDIES, type Study } from '@/data/studies';
 import { findVerse, type Verse } from '@/data/verses';
 import type { Locale, TKey } from '@/i18n';
 import { fetchStudy } from '@/lib/api';
 import { isPremium } from '@/lib/entitlement';
 import { useStore } from '@/lib/store';
+import {
+  asStudyFocus,
+  sectionText,
+  STUDY_SECTIONS,
+  type StudyFocus,
+  type StudyLabels,
+  type StudySection,
+  studyText,
+} from '@/lib/study-text';
+
+// A browser with no share sheet (most desktops) gets no Share shortcut: Copy covers it.
+const CAN_SHARE = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && 'share' in navigator);
+const COPIED_MS = 1600;
+
+// Opened from the verse menu on one section, the sheet is named after what was asked for.
+const FOCUS_TITLE: Record<StudyFocus, TKey> = {
+  summary: 'explain_easier',
+  original_language: 'study_original',
+  cross_references: 'related_verses',
+};
 
 const LOCKED_SECTIONS: TKey[] = [
   'study_summary',
@@ -24,24 +46,33 @@ const LOCKED_SECTIONS: TKey[] = [
 ];
 
 export default function StudyScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, section } = useLocalSearchParams<{ id: string; section?: string }>();
   const { state, now, t } = useStore();
   const insets = useSafeAreaInsets();
   const verse = findVerse(id);
   const premium = isPremium(state.entitlement, now);
+  // "See the full study" opens the rest in place: it is the same study, already loaded.
+  const [full, setFull] = useState(false);
+  const focus = full ? null : asStudyFocus(section);
 
   if (!verse) return null;
 
   return (
     <View style={styles.screen}>
-      <SheetHeader title={t('study_title')} closeLabel={t('close')} onClose={() => router.back()} />
+      <SheetHeader title={t(focus ? FOCUS_TITLE[focus] : 'study_title')} closeLabel={t('close')} onClose={() => router.back()} />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.column}>
           <Text style={styles.reference}>{verse.ref[state.locale]}</Text>
           <Text style={styles.verse}>{verse.text[state.locale]}</Text>
           <View style={styles.rule} />
           {premium ? (
-            <StudyBody key={`${verse.id}-${state.locale}`} verse={verse} locale={state.locale} />
+            <StudyBody
+              key={`${verse.id}-${state.locale}`}
+              verse={verse}
+              locale={state.locale}
+              focus={focus}
+              onFull={() => setFull(true)}
+            />
           ) : (
             <View style={styles.locked}>
               <Text style={styles.lockedTitle}>{t('study_locked_title')}</Text>
@@ -66,10 +97,29 @@ export default function StudyScreen() {
   );
 }
 
-function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
-  const { t, actions } = useStore();
+function StudyBody({
+  verse,
+  locale,
+  focus,
+  onFull,
+}: {
+  verse: Verse;
+  locale: Locale;
+  /** Show only this section, when the study has it. */
+  focus: StudyFocus | null;
+  onFull: () => void;
+}) {
+  const { state, t, actions } = useStore();
   const bundled = BUNDLED_STUDIES[verse.id]?.[locale];
   const [remote, setRemote] = useState<Study | 'loading' | 'failed' | 'locked'>('loading');
+  // What was just copied (a section, or the whole study), so its button can say so for a moment.
+  const [copied, setCopied] = useState<StudySection | 'all' | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   useEffect(() => {
     if (bundled) return;
@@ -108,61 +158,195 @@ function StudyBody({ verse, locale }: { verse: Verse; locale: Locale }) {
     );
   }
 
-  return (
-    <View style={styles.sections}>
-      <Section title={t('study_summary')}>
+  const labels: StudyLabels = {
+    summary: t('study_summary'),
+    historical_context: t('study_historical'),
+    literary_context: t('study_literary'),
+    original_language: t('study_original'),
+    cross_references: t('study_cross'),
+    reflection_questions: t('study_questions'),
+    application: t('study_application'),
+    greek: t('greek'),
+    hebrew: t('hebrew'),
+  };
+  // A study may have no original-language words or cross-references: then there is nothing to focus on.
+  const only = focus && sectionText(study, focus, labels) !== '' ? focus : undefined;
+  // What Copy and Share hand over: what is on screen, under the verse.
+  const whole = () => studyText(study, { reference: verse.ref[locale], text: verse.text[locale] }, labels, only);
+  const copy = async (what: StudySection | 'all') => {
+    const done = await Clipboard.setStringAsync(what === 'all' ? whole() : sectionText(study, what, labels)).catch(() => false);
+    if (done) setCopied(what);
+  };
+  // Every section carries its own copy button, next to its title.
+  const section = (key: StudySection) => ({
+    title: labels[key],
+    copyLabel: t(copied === key ? 'copied' : 'copy_section', { section: labels[key] }),
+    copied: copied === key,
+    onCopy: () => copy(key),
+  });
+
+  const saved = state.saved.includes(verse.id);
+  const note = state.notes[verse.id];
+  const openNote = () => router.push({ pathname: '/note/[id]', params: { id: verse.id } });
+
+  const blocks: Record<StudySection, React.ReactNode> = {
+    summary: (
+      <Section key="summary" {...section('summary')}>
         <Text style={styles.lead}>{study.summary}</Text>
       </Section>
-      <Section title={t('study_historical')} tint="cool">
+    ),
+    historical_context: (
+      <Section key="historical_context" {...section('historical_context')} tint="cool">
         <Text style={styles.paragraph}>{study.historical_context}</Text>
       </Section>
-      <Section title={t('study_literary')}>
+    ),
+    literary_context: (
+      <Section key="literary_context" {...section('literary_context')}>
         <Text style={styles.paragraph}>{study.literary_context}</Text>
       </Section>
-      {study.original_language.length > 0 && (
-        <Section title={t('study_original')}>
-          {study.original_language.map((w) => (
-            <View key={w.word} style={styles.word}>
-              <View style={styles.wordHead}>
-                <Text style={styles.wordOriginal}>{w.word}</Text>
-                <Text style={styles.wordMeta}>
-                  {w.transliteration} · {t(w.language)}
-                </Text>
-              </View>
-              <Text style={styles.paragraph}>{w.meaning}</Text>
+    ),
+    original_language: study.original_language.length > 0 && (
+      <Section key="original_language" {...section('original_language')}>
+        {study.original_language.map((w) => (
+          <View key={w.word} style={styles.word}>
+            <View style={styles.wordHead}>
+              <Text style={styles.wordOriginal}>{w.word}</Text>
+              <Text style={styles.wordMeta}>
+                {w.transliteration} · {t(w.language)}
+              </Text>
             </View>
-          ))}
-        </Section>
-      )}
-      {study.cross_references.length > 0 && (
-        <Section title={t('study_cross')}>
-          {study.cross_references.map((c) => (
-            <View key={c.reference} style={styles.cross}>
-              <Text style={styles.crossRef}>{c.reference}</Text>
-              <Text style={styles.paragraph}>{c.note}</Text>
-            </View>
-          ))}
-        </Section>
-      )}
-      <Section title={t('study_questions')}>
+            <Text style={styles.paragraph}>{w.meaning}</Text>
+          </View>
+        ))}
+      </Section>
+    ),
+    cross_references: study.cross_references.length > 0 && (
+      <Section key="cross_references" {...section('cross_references')}>
+        {study.cross_references.map((c) => (
+          <View key={c.reference} style={styles.cross}>
+            <Text style={styles.crossRef}>{c.reference}</Text>
+            <Text style={styles.paragraph}>{c.note}</Text>
+          </View>
+        ))}
+      </Section>
+    ),
+    reflection_questions: (
+      <Section key="reflection_questions" {...section('reflection_questions')}>
         {study.reflection_questions.map((q) => (
           <Text key={q} style={styles.question}>
             {q}
           </Text>
         ))}
       </Section>
-      <Section title={t('study_application')} tint="warm">
+    ),
+    application: (
+      <Section key="application" {...section('application')} tint="warm">
         <Text style={styles.paragraph}>{study.application}</Text>
       </Section>
+    ),
+  };
+
+  return (
+    <View style={styles.sections}>
+      {(only ? [only] : STUDY_SECTIONS).map((key) => blocks[key])}
+      {only && (
+        <PressableScale style={styles.more} onPress={onFull}>
+          <Icon name="book" size={18} color={Colors.accent} />
+          <Text style={styles.moreLabel}>{t('study_full')}</Text>
+        </PressableScale>
+      )}
+
+      {note !== undefined && (
+        <PressableScale style={styles.note} accessibilityHint={t('note')} onPress={openNote}>
+          <Text style={styles.sectionTitle}>{t('note_title')}</Text>
+          <Text style={styles.paragraph}>{note}</Text>
+        </PressableScale>
+      )}
+
+      <View style={styles.actions}>
+        <Action
+          icon={saved ? 'bookmarkFill' : 'bookmark'}
+          label={t(saved ? 'saved' : 'save')}
+          on={saved}
+          selected={saved}
+          onPress={() => actions.toggleSaved(verse.id)}
+        />
+        <Action icon="note" label={t('note')} on={note !== undefined} onPress={openNote} />
+        <Action
+          icon={copied === 'all' ? 'check' : 'copy'}
+          label={t(copied === 'all' ? 'copied' : 'copy')}
+          on={copied === 'all'}
+          onPress={() => copy('all')}
+        />
+        {CAN_SHARE && (
+          <Action
+            icon="share"
+            label={t('share')}
+            onPress={() => {
+              Share.share({ message: whole() }).catch(() => {});
+            }}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
-function Section({ title, tint, children }: { title: string; tint?: 'cool' | 'warm'; children: React.ReactNode }) {
+function Section({
+  title,
+  tint,
+  copyLabel,
+  copied,
+  onCopy,
+  children,
+}: {
+  title: string;
+  tint?: 'cool' | 'warm';
+  copyLabel: string;
+  copied: boolean;
+  onCopy: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <View style={[styles.section, tint && styles.tinted, tint === 'cool' && styles.cool, tint === 'warm' && styles.warm]}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <PressableScale style={styles.sectionCopy} hitSlop={12} accessibilityLabel={copyLabel} onPress={onCopy}>
+          <Icon name={copied ? 'check' : 'copy'} size={15} color={copied ? Colors.accent : Colors.textTertiary} />
+        </PressableScale>
+      </View>
       {children}
+    </View>
+  );
+}
+
+/** One of the shortcuts under a study: an icon over its name. */
+function Action({
+  icon,
+  label,
+  on,
+  selected,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  /** Tinted: the verse is saved, has a note, or was just copied. */
+  on?: boolean;
+  selected?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.actionSlot}>
+      <PressableScale
+        style={styles.action}
+        accessibilityLabel={label}
+        accessibilityState={selected === undefined ? undefined : { selected }}
+        onPress={onPress}>
+        <Icon name={icon} size={24} color={on ? Colors.accent : Colors.textSecondary} />
+        <Text style={[styles.actionLabel, on && styles.actionLabelOn]} numberOfLines={1}>
+          {label}
+        </Text>
+      </PressableScale>
     </View>
   );
 }
@@ -190,6 +374,8 @@ const styles = StyleSheet.create({
   tinted: { padding: Spacing.three, borderRadius: 16 },
   cool: { backgroundColor: '#EFF4FB' },
   warm: { backgroundColor: '#FBF2EC' },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  sectionCopy: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: {
     fontFamily: Fonts.sans,
     fontSize: 12,
@@ -207,6 +393,30 @@ const styles = StyleSheet.create({
   cross: { gap: Spacing.half, paddingVertical: Spacing.one },
   crossRef: { ...body, fontWeight: '600' },
   question: { ...body, fontFamily: Fonts.serif, fontSize: 18, lineHeight: 26, paddingVertical: Spacing.one },
+  // The reader's own words: a white card, the only one on the page.
+  note: { gap: Spacing.two, padding: Spacing.three, borderRadius: 16, backgroundColor: Colors.surface, boxShadow: CardShadow },
+  actions: {
+    flexDirection: 'row',
+    marginTop: Spacing.two,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.hairline,
+  },
+  // The pressable wraps its child, so the equal split lives on this slot.
+  actionSlot: { flex: 1 },
+  action: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  actionLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '500', color: Colors.textSecondary },
+  actionLabelOn: { color: Colors.accent },
+  more: {
+    minHeight: 52,
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    backgroundColor: Colors.accentSoft,
+  },
+  moreLabel: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', color: Colors.accent },
   locked: { gap: Spacing.three },
   lockedTitle: { fontFamily: Fonts.serif, fontSize: 28, lineHeight: 34, letterSpacing: -0.4, color: Colors.text },
   lockedList: { gap: 12, paddingVertical: Spacing.two },

@@ -79,8 +79,9 @@ class Rack::Attack
     bearer.call(req) if req.post? && req.path == "/api/v1/trial"
   end
 
-  throttle("push_token/token", limit: 60, period: 1.hour) do |req|
-    bearer.call(req) if req.path == "/api/v1/push_token"
+  # A browser sends its reminders again whenever they change, a few times a day at most.
+  throttle("push_token/token", limit: 120, period: 1.hour) do |req|
+    bearer.call(req) if req.path == "/api/v1/push_token" || req.path == "/api/v1/push_key"
   end
 
   throttle("users/token", limit: 120, period: 1.hour) do |req|

@@ -4,6 +4,7 @@ import { Platform, SectionList, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
+import { PlansEntry } from '@/components/plan-card';
 import { PressableScale } from '@/components/pressable-scale';
 import { BottomTabInset, Colors, Fonts, MaxContentWidth, Ring, RingAccent, Spacing } from '@/constants/theme';
 import { type Book, BOOKS, FIRST_NEW_TESTAMENT_BOOK } from '@/data/books';
@@ -90,6 +91,12 @@ export default function BibleScreen() {
               </PressableScale>
             )}
           </View>
+          {/* Plans step aside while the reader is looking for a book. */}
+          {needle.length === 0 && (
+            <View style={styles.plans}>
+              <PlansEntry />
+            </View>
+          )}
         </View>
       }
       renderSectionHeader={({ section }) => (
@@ -148,6 +155,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.overlay,
   },
+  plans: { marginTop: Spacing.three },
   empty: {
     marginTop: Spacing.five,
     fontFamily: Fonts.sans,

@@ -9,9 +9,11 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { Colors, Fonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { type Book, findBook } from '@/data/books';
+import { chapterRef, findPlan, parseChapter, type Plan } from '@/data/plans';
 import type { Locale } from '@/i18n';
 import { type ChapterVerse, fetchChapter } from '@/lib/api';
 import { dayKey } from '@/lib/game';
+import { followed, planStatus } from '@/lib/plans';
 import { useStore } from '@/lib/store';
 
 export default function ChapterScreen() {
@@ -43,10 +45,33 @@ function Chapter({ book, chapter, locale }: { book: Book; chapter: number; local
   const loading = result === null || result.attempt !== attempt;
   const verses = loading ? null : result.verses;
   const title = `${book.name[locale]} ${chapter}`;
+  const today = dayKey(new Date(now));
   const readToday =
-    state.progress.lastReadOn === dayKey(new Date(now)) &&
+    state.progress.lastReadOn === today &&
     state.progress.readToday.includes(`chapter-${book.book}-${chapter}`);
-  const hasNext = chapter < book.chapters;
+  // Opened from a plan or not, a chapter that belongs to a plan the reader follows carries on
+  // through that plan: its next chapter may be in another book.
+  const id = `${book.book}-${chapter}`;
+  const plansHere = followed(state.plans)
+    .map((planId) => findPlan(planId))
+    .filter((candidate): candidate is Plan => candidate !== undefined && candidate.chapters.includes(id));
+  const plan = plansHere[0];
+  const run = plan ? state.plans[plan.id] : undefined;
+  const status = plan && run ? planStatus(run, plan.chapters, today) : null;
+  const next =
+    plansHere.map((p) => p.chapters[p.chapters.indexOf(id) + 1]).find((following) => following !== undefined) ??
+    (chapter < book.chapters ? `${book.book}-${chapter + 1}` : null);
+  const nextInBook = next === `${book.book}-${chapter + 1}`;
+  const planLine =
+    plan && run && status
+      ? status.finished
+        ? t('plan_finished')
+        : run.perDay === 0
+          ? t('plan_progress', { n: status.read, total: status.total })
+          : status.dueToday === 0
+            ? t('plan_today_done')
+            : t('plan_today_count', { n: Math.min(status.readToday, run.perDay), goal: run.perDay })
+      : null;
 
   const markRead = () => {
     const events = actions.markChapter(book.book, chapter);
@@ -83,17 +108,27 @@ function Chapter({ book, chapter, locale }: { book: Book; chapter: number; local
                 ))}
               </Text>
               <View style={styles.footer}>
+                {plan && planLine && (
+                  <PressableScale
+                    style={styles.plan}
+                    accessibilityLabel={`${t(plan.title)}. ${planLine}`}
+                    onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.id } })}>
+                    <Text style={styles.planLabel} numberOfLines={1}>
+                      {t(plan.title)} · {planLine}
+                    </Text>
+                  </PressableScale>
+                )}
                 <PrimaryButton label={readToday ? t('marked_read') : t('mark_read')} disabled={readToday} onPress={markRead} />
-                {hasNext && (
+                {next && (
                   <PressableScale
                     style={styles.next}
-                    onPress={() =>
-                      router.replace({
-                        pathname: '/read/[book]/[chapter]',
-                        params: { book: String(book.book), chapter: String(chapter + 1) },
-                      })
-                    }>
-                    <Text style={styles.nextLabel}>{t('next_chapter')}</Text>
+                    onPress={() => {
+                      const to = parseChapter(next);
+                      router.replace({ pathname: '/read/[book]/[chapter]', params: { book: String(to.book), chapter: String(to.chapter) } });
+                    }}>
+                    <Text style={styles.nextLabel}>
+                      {nextInBook ? t('next_chapter') : t('plan_continue', { ref: chapterRef(next, locale) })}
+                    </Text>
                   </PressableScale>
                 )}
               </View>
@@ -113,6 +148,8 @@ const styles = StyleSheet.create({
   text: { fontFamily: Fonts.serif, fontSize: 20, lineHeight: 33, color: Colors.text },
   number: { fontFamily: Fonts.sans, fontSize: 12, fontWeight: '700', color: Colors.accent },
   footer: { gap: Spacing.two, marginTop: Spacing.four },
+  plan: { minHeight: 36, alignItems: 'center', justifyContent: 'center' },
+  planLabel: { fontFamily: Fonts.sans, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'], color: Colors.accent },
   next: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   nextLabel: { fontFamily: Fonts.sans, fontSize: 16, fontWeight: '600', color: Colors.text },
   status: { gap: Spacing.three, paddingVertical: Spacing.six, alignItems: 'stretch' },
