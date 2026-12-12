@@ -16,6 +16,8 @@ const phone: Syncable = {
   progress: { ...initialProgress, xp: 40, versesRead: 4, currentStreak: 1, longestStreak: 1, lastReadOn: '2026-12-11', days: { '2026-12-11': 4 }, readToday: ['43-3-16'] },
   saved: ['19-23-1'],
   chapters: ['19-23'],
+  notes: { '19-23-1': 'My shepherd.', '43-3-16': 'God gave first.' },
+  noteEdits: ['43-3-16', '45-8-28'],
   displayName: null,
   username: null,
   email: null,
@@ -28,6 +30,7 @@ const account: AccountSnapshot = {
   progress: { xp: 900, verses_read: 80, current_streak: 30, longest_streak: 31, last_read_on: '2026-12-11', daily_goal: 20, streak_freezes: 2, goals_met: 12, days: { '2026-12-10': 20, '2026-12-11': 4 } },
   saved: ['43-3-16', '19-23-1'],
   chapters: ['43-3', '19-23'],
+  notes: { '1-1-1': 'Beginning.' },
   entitlement: { trial_started_at: null, premium_until: null },
 };
 
@@ -54,6 +57,20 @@ test('a new phone takes the account whole', () => {
   assert.equal(adoptAccount(phone, { ...account, device: { ...account.device, email_verified: true } }, initialEntitlement).emailVerified, true);
   // Same reading day: the verses already rewarded here today stay rewarded.
   assert.deepEqual(next.progress.readToday, ['43-3-16']);
+});
+
+test('only the notes changed here are sent, a deleted one as empty text; joining sends them all', () => {
+  assert.deepEqual(toSyncPayload(phone).notes, { '43-3-16': 'God gave first.', '45-8-28': '' });
+  assert.deepEqual(toSyncPayload({ ...phone, noteEdits: [] }).notes, {});
+  assert.deepEqual(toSyncPayload(phone, true).notes, phone.notes);
+});
+
+test('the account\'s notes replace the phone\'s, unless the server does not keep notes yet', () => {
+  const next = adoptAccount(phone, account, initialEntitlement);
+  assert.deepEqual([next.notes, next.noteEdits], [{ '1-1-1': 'Beginning.' }, []]);
+  const { notes: _none, ...older } = account;
+  const kept = adoptAccount(phone, older, initialEntitlement);
+  assert.deepEqual([kept.notes, kept.noteEdits], [phone.notes, phone.noteEdits]);
 });
 
 test('verses rewarded today are forgotten when the account last read on another day', () => {

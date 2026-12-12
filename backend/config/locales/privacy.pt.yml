@@ -14,7 +14,7 @@ pt:
           - "Criar uma conta é opcional. Se você criar, guardamos:"
         items:
           - seu endereço de e-mail e sua senha em forma de hash, que não conseguimos ler;
-          - seu progresso de leitura, isto é, sequência, XP, meta diária, dias lidos, versículos salvos e capítulos lidos, para que ele acompanhe você em outro telefone;
+          - seu progresso de leitura, isto é, sequência, XP, meta diária, dias lidos, versículos salvos, capítulos lidos e as notas que você escreve nos versículos, para que ele acompanhe você em outro telefone;
           - quando o seu teste grátis começou e até quando o Selah Plus está ativo.
       - heading: O que você torna público
         body:

@@ -28,7 +28,7 @@ type Props = {
     send: string;
     snapshot: string;
   };
-  /** Opens the verse menu: study, comments, send, image, save, share. */
+  /** Opens the verse menu: study, comments, send, image, note, save, share. */
   onMenu: (id: string) => void;
   onLike: (verse: Verse) => void;
   onComments: (id: string) => void;

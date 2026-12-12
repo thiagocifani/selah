@@ -79,9 +79,11 @@ hour (waiting for one and reading finished ones are not counted); 3 password-res
 
 ### Deep studies
 
-`GET /studies/...` never waits for Claude. `Study.request!` creates the row as `pending` and enqueues
-`GenerateStudyJob`, which fills it in (`ready`) or records why it could not (`failed`). Jobs run inside the web
-dyno; if it restarts mid-way, the row is still `pending` three minutes later and the next request starts it again.
+A study is written once per verse and language and kept in the `studies` table: every later reader gets the
+stored one, and Claude is not called again. `GET /studies/...` never waits for Claude. `Study.request!` creates
+the row as `pending` and enqueues `GenerateStudyJob`, which fills it in (`ready`) or records why it could not
+(`failed`). Jobs run inside the web dyno; if it restarts mid-way, the row is still `pending` three minutes later
+and the next request starts it again.
 
 ### Accounts and email
 

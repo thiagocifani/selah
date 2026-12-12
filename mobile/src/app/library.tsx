@@ -3,18 +3,25 @@ import { useEffect, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { SheetHeader } from '@/components/sheet-header';
 import { Colors, Fonts, MaxContentWidth, Ring, Spacing } from '@/constants/theme';
 import { ALL_VERSES } from '@/data/verses';
+import type { TKey } from '@/i18n';
 import { apiConfigured } from '@/lib/api';
 import { loadSocial, useSocial } from '@/lib/social';
 import { useStore } from '@/lib/store';
 
-type Shelf = 'liked' | 'saved';
+type Shelf = 'liked' | 'saved' | 'notes';
 
-/** The reader's own verses: the ones they liked and the ones they saved. */
+const SHELVES: Record<Shelf, { label: TKey; empty: TKey; icon: IconName }> = {
+  liked: { label: 'library_liked', empty: 'liked_empty', icon: 'heart' },
+  saved: { label: 'library_saved', empty: 'saved_empty', icon: 'bookmark' },
+  notes: { label: 'library_notes', empty: 'notes_empty', icon: 'note' },
+};
+
+/** The reader's own verses: the ones they liked, the ones they saved and the ones they wrote about. */
 export default function LibraryScreen() {
   const { state, t } = useStore();
   const insets = useSafeAreaInsets();
@@ -28,9 +35,10 @@ export default function LibraryScreen() {
     if (apiConfigured) loadSocial(ALL_VERSES.map((v) => v.id), locale);
   }, [locale]);
 
-  const verses =
-    shelf === 'liked' ? ALL_VERSES.filter((v) => social[v.id]?.liked) : ALL_VERSES.filter((v) => state.saved.includes(v.id));
-  const shelves: Shelf[] = apiConfigured ? ['liked', 'saved'] : ['saved'];
+  const verses = ALL_VERSES.filter((v) =>
+    shelf === 'liked' ? social[v.id]?.liked : shelf === 'saved' ? state.saved.includes(v.id) : v.id in state.notes,
+  );
+  const shelves: Shelf[] = apiConfigured ? ['liked', 'saved', 'notes'] : ['saved', 'notes'];
 
   return (
     <View style={styles.screen}>
@@ -50,7 +58,7 @@ export default function LibraryScreen() {
                     accessibilityState={{ selected: shelf === option }}
                     onPress={() => setShelf(option)}>
                     <Text style={[styles.segmentLabel, shelf === option && styles.segmentLabelOn]}>
-                      {t(option === 'liked' ? 'library_liked' : 'library_saved')}
+                      {t(SHELVES[option].label)}
                     </Text>
                   </PressableScale>
                 </View>
@@ -60,18 +68,24 @@ export default function LibraryScreen() {
         }
         ListEmptyComponent={
           <View style={[styles.column, styles.empty]}>
-            <Icon name={shelf === 'liked' ? 'heart' : 'bookmark'} size={28} color={Colors.textTertiary} />
-            <Text style={styles.emptyText}>{t(shelf === 'liked' ? 'liked_empty' : 'saved_empty')}</Text>
+            <Icon name={SHELVES[shelf].icon} size={28} color={Colors.textTertiary} />
+            <Text style={styles.emptyText}>{t(SHELVES[shelf].empty)}</Text>
           </View>
         }
         renderItem={({ item }) => (
           <View style={styles.column}>
             <PressableScale
               style={styles.row}
-              onPress={() => router.push({ pathname: '/verse/[id]', params: { id: item.id } })}>
+              onPress={() => router.push({ pathname: shelf === 'notes' ? '/note/[id]' : '/verse/[id]', params: { id: item.id } })}>
               <View style={styles.rowText}>
                 <Text style={styles.reference}>{item.ref[locale]}</Text>
-                <Text style={styles.verse} numberOfLines={4}>
+                {/* On the notes shelf the reader's words lead and the verse steps back. */}
+                {shelf === 'notes' && (
+                  <Text style={styles.verse} numberOfLines={6}>
+                    {state.notes[item.id]}
+                  </Text>
+                )}
+                <Text style={shelf === 'notes' ? styles.quoted : styles.verse} numberOfLines={shelf === 'notes' ? 2 : 4}>
                   {item.text[locale]}
                 </Text>
               </View>
@@ -129,4 +143,5 @@ const styles = StyleSheet.create({
     color: Colors.accent,
   },
   verse: { fontFamily: Fonts.serif, fontSize: 18, lineHeight: 26, color: Colors.text },
+  quoted: { fontFamily: Fonts.serif, fontSize: 15, lineHeight: 21, color: Colors.textTertiary },
 });

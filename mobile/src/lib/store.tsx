@@ -21,6 +21,10 @@ export type AppState = {
   saved: string[];
   /** Chapters marked as read, as "book-chapter". */
   chapters: string[];
+  /** The reader's own notes, by verse id. */
+  notes: Record<string, string>;
+  /** Verses whose note changed here and has not reached the account yet. */
+  noteEdits: string[];
   /** Public name shown on this person's comments; null until they choose one. */
   displayName: string | null;
   /** Unique handle friends use to send this person a verse; null until they choose one. */
@@ -44,6 +48,8 @@ type Actions = {
   /** Counts a verse as read today and reports what that unlocked. */
   read(verseId: string): ReadEvents;
   toggleSaved(verseId: string): void;
+  /** Writes the reader's note on a verse; an empty text deletes it. */
+  setNote(verseId: string, text: string): void;
   /** Marks a chapter as read; it earns XP like a verse, once per day. */
   markChapter(book: number, chapter: number): ReadEvents;
   /** The three purchase actions resolve to whether Plus is active afterwards, and reject when the store fails. */
@@ -86,6 +92,8 @@ function defaults(): AppState {
     progress: initialProgress,
     saved: [],
     chapters: [],
+    notes: {},
+    noteEdits: [],
     displayName: null,
     username: null,
     email: null,
@@ -224,6 +232,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? s.saved.filter((id) => id !== verseId)
           : [...s.saved, verseId];
         commit({ ...s, saved });
+      },
+      setNote: (verseId, text) => {
+        const s = latest.current;
+        const trimmed = text.trim();
+        if ((s.notes[verseId] ?? '') === trimmed) return;
+        const notes = { ...s.notes };
+        if (trimmed) notes[verseId] = trimmed;
+        else delete notes[verseId];
+        commit({ ...s, notes, noteEdits: s.noteEdits.includes(verseId) ? s.noteEdits : [...s.noteEdits, verseId] });
       },
       markChapter: (book, chapter) => {
         const s = latest.current;

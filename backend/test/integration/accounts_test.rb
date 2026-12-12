@@ -78,7 +78,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
     }
 
     assert_response :ok
-    assert_equal %w[chapters device entitlement progress saved], json.keys.sort
+    assert_equal %w[chapters device entitlement notes progress saved], json.keys.sort
     assert_equal [ 120, 10, 4 ], json["progress"].values_at("xp", "daily_goal", "goals_met")
     assert_equal [ "43-3-16", "19-23-1" ], json["saved"]
     assert_equal "2026-12-05T10:00:00Z", json["entitlement"]["trial_started_at"]
@@ -103,6 +103,45 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_equal [ 900, 20, 30 ], json["progress"].values_at("xp", "daily_goal", "current_streak")
     assert_equal [ "43-3-16", "19-23-1" ], json["saved"]
     assert_equal [ "43-3", "19-23" ], json["chapters"]
+  end
+
+  test "notes: a phone sends the ones it changed, an empty text deletes, sign-in joins" do
+    device = create_device
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { notes: { "43-3-16" => "  God gave first.  ", "19-23-1" => "My shepherd." } }
+    assert_response :ok
+    assert_equal({ "43-3-16" => "God gave first.", "19-23-1" => "My shepherd." }, json["notes"])
+
+    # Another phone, which never saw those, writes its own: nothing else is touched.
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { saved: [ "19-23-1" ], notes: { "45-8-28" => "All things." } }
+    assert_equal %w[19-23-1 43-3-16 45-8-28], json["notes"].keys.sort
+
+    # An older app does not send notes at all, and an empty map changes nothing.
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { saved: [] }
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { notes: {} }
+    assert_equal 3, json["notes"].size
+
+    # Editing one and deleting another.
+    put "/api/v1/sync", headers: auth(device), as: :json, params: { notes: { "19-23-1" => "I lack nothing.", "45-8-28" => " " } }
+    assert_equal({ "43-3-16" => "God gave first.", "19-23-1" => "I lack nothing." }, json["notes"])
+
+    # A phone signing in brings its own: new verses are added, a verse both wrote about keeps both texts.
+    put "/api/v1/sync", headers: auth(device), as: :json, params: {
+      merge: true, notes: { "43-3-16" => "For the whole world.", "19-23-1" => "I lack nothing.", "45-8-28" => "", "1-1-1" => "Beginning." }
+    }
+    assert_equal(
+      { "43-3-16" => "God gave first.\n\nFor the whole world.", "19-23-1" => "I lack nothing.", "1-1-1" => "Beginning." },
+      device.progress!.reload.notes
+    )
+  end
+
+  test "sync rejects malformed notes" do
+    device = create_device
+    device.progress!.update!(notes: { "43-3-16" => "kept" })
+    [ { "not-a-verse" => "x" }, { "43-3-16" => 7 }, { "43-3-16" => "x" * (Progress::MAX_NOTE_LENGTH + 1) }, [ "43-3-16" ], "text" ].each do |notes|
+      put "/api/v1/sync", headers: auth(device), as: :json, params: { notes: notes }
+      assert_equal [ 422, "invalid_params" ], [ response.status, json["error"] ], notes.inspect
+    end
+    assert_equal({ "43-3-16" => "kept" }, device.progress!.reload.notes)
   end
 
   test "the trial start only ever moves earlier, and never into the future" do

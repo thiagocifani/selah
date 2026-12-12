@@ -4,7 +4,7 @@ Scroll Scripture one verse at a time. iOS and Android app (Expo), installable we
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, streaks/XP/goals, notifications (evening streak reminder, verse received), 7-day trial (RevenueCat), deep studies. PT / ES / EN. |
+| `mobile/` | Expo SDK 58 app (Expo Router, Reanimated 4). Feed, chapter-by-chapter Bible reader, verses by mood (10 feelings, 180+ verses), accounts that carry progress to a new phone, likes and public comments, sending a verse to a friend by `@username`, verse images, private notes on verses, streaks/XP/goals, notifications (evening streak reminder, verse received), 7-day trial (RevenueCat), deep studies that can be saved, copied and shared. PT / ES / EN. |
 | `backend/` | Rails 8.1 API + landing page and privacy policy (`/pt`, `/es`, `/en`) + the PWA at `/app` + moderation at `/admin`. Deploys to Heroku. See `backend/README.md`. |
 | `store/` | Images for the store listings: screenshots, banners and icons. Not part of any build (`.easignore`). |
 

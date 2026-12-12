@@ -9,6 +9,8 @@ const ICONS = {
   bookmark: { ios: 'bookmark', android: 'bookmark_border', web: 'bookmark_border' },
   bookmarkFill: { ios: 'bookmark.fill', android: 'bookmark', web: 'bookmark' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
+  note: { ios: 'square.and.pencil', android: 'edit_note', web: 'edit_note' },
   book: { ios: 'book.fill', android: 'menu_book', web: 'menu_book' },
   lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },

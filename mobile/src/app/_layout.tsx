@@ -36,6 +36,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, animation: reduced ? 'fade' : 'default' }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="study/[id]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="note/[id]" options={{ presentation: 'modal' }} />
             <Stack.Screen name="comments/[id]" options={{ presentation: 'modal' }} />
             <Stack.Screen name="send/[id]" options={{ presentation: 'modal' }} />
             <Stack.Screen name="snapshot/[id]" options={{ presentation: 'modal' }} />

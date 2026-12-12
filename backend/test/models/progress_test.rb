@@ -74,4 +74,20 @@ class ProgressTest < ActiveSupport::TestCase
     end
     assert_equal 100, @progress.reload.xp
   end
+
+  test "notes never grow past the limits" do
+    long = "a" * Progress::MAX_NOTE_LENGTH
+    @progress.update!(notes: { "43-3-16" => long })
+    @progress.merge_lists!(saved: nil, chapters: nil, notes: { "43-3-16" => "more" }, union: true)
+    assert_equal({ "43-3-16" => long }, @progress.reload.notes)
+
+    full = (1..Progress::MAX_NOTES).to_h { |verse| [ "19-119-#{verse}", "x" ] }
+    @progress.update!(notes: full)
+    assert_raises(Progress::InvalidState) { @progress.merge_lists!(saved: nil, chapters: nil, notes: { "43-3-16" => "one more" }) }
+    assert_equal full, @progress.reload.notes
+
+    # Replacing one and deleting another still fits.
+    @progress.merge_lists!(saved: nil, chapters: nil, notes: { "19-119-1" => "", "43-3-16" => "one more" })
+    assert_equal Progress::MAX_NOTES, @progress.reload.notes.size
+  end
 end

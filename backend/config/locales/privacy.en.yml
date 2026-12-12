@@ -14,7 +14,7 @@ en:
           - "Creating an account is optional. If you create one we store:"
         items:
           - your email address, and your password in a hashed form that we cannot read;
-          - your reading progress, namely streak, XP, daily goal, days read, saved verses and chapters read, so it can follow you to another phone;
+          - your reading progress, namely streak, XP, daily goal, days read, saved verses, chapters read and the notes you write on verses, so it can follow you to another phone;
           - when your free trial started and until when Selah Plus is active.
       - heading: What you make public
         body:

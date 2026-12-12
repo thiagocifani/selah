@@ -3,6 +3,8 @@ class Progress < ApplicationRecord
   COUNTERS = %w[current_streak longest_streak xp verses_read daily_goal streak_freezes goals_met].freeze
   MAX_SAVED = 2000
   MAX_CHAPTERS = 1189
+  MAX_NOTES = 1000
+  MAX_NOTE_LENGTH = 2000
   VERSE_ID = /\A\d{1,2}-\d{1,3}-\d{1,3}\z/
   CHAPTER_ID = /\A\d{1,2}-\d{1,3}\z/
 
@@ -42,7 +44,11 @@ class Progress < ApplicationRecord
   # Saved verses and chapters read. Chapters only ever grow. Saved verses are a list the reader
   # edits, so the phone's list replaces ours, except when a phone has just signed in to an
   # existing account (union: true) and must not wipe what the account already holds.
-  def merge_lists!(saved:, chapters:, union: false)
+  #
+  # Notes are the reader's own writing, so they are never replaced wholesale: the phone sends
+  # only the notes it changed, an empty text deletes one, and the rest stay as they are. A phone
+  # that has just signed in sends all of its notes, and a verse both wrote about keeps both texts.
+  def merge_lists!(saved:, chapters:, notes: nil, union: false)
     unless saved.nil?
       mine = self.class.id_list!("saved", saved, VERSE_ID, MAX_SAVED)
       self.saved = union ? (self.saved | mine).first(MAX_SAVED) : mine
@@ -50,8 +56,22 @@ class Progress < ApplicationRecord
     unless chapters.nil?
       self.chapters = (self.chapters | self.class.id_list!("chapters", chapters, CHAPTER_ID, MAX_CHAPTERS)).first(MAX_CHAPTERS)
     end
+    merge_notes(self.class.notes!(notes), union) unless notes.nil?
     save!
     self
+  end
+
+  # Checks a { verse id => text } map and returns it with the texts trimmed.
+  def self.notes!(raw)
+    raise InvalidState, "notes must be an object of verse id => text" unless raw.is_a?(Hash)
+    raise InvalidState, "notes has too many entries" if raw.size > MAX_NOTES
+
+    raw.each_with_object({}) do |(id, text), memo|
+      raise InvalidState, "notes keys must be verse ids" unless id.to_s.match?(VERSE_ID)
+      raise InvalidState, "notes[#{id}] must be text" unless text.is_a?(String)
+      raise InvalidState, "notes[#{id}] is too long" if text.length > MAX_NOTE_LENGTH
+      memo[id.to_s] = text.strip
+    end
   end
 
   def self.id_list!(name, list, format, max)
@@ -114,6 +134,19 @@ class Progress < ApplicationRecord
   end
 
   private
+
+  def merge_notes(changes, union)
+    merged =
+      if union
+        notes.merge(changes.reject { |_id, text| text.empty? }) do |_id, mine, theirs|
+          mine == theirs ? mine : "#{mine}\n\n#{theirs}".first(MAX_NOTE_LENGTH)
+        end
+      else
+        notes.merge(changes).reject { |_id, text| text.empty? }
+      end
+    raise InvalidState, "notes has too many entries" if merged.size > MAX_NOTES && !union
+    self.notes = merged.first(MAX_NOTES).to_h
+  end
 
   def merge_streak(incoming)
     theirs = incoming[:last_read_on]

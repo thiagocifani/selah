@@ -22,6 +22,7 @@ export default function VerseMenuScreen() {
 
   const locale = state.locale;
   const saved = state.saved.includes(verse.id);
+  const noted = verse.id in state.notes;
   const params = { id: verse.id };
 
   const rows: Row[] = [
@@ -42,6 +43,13 @@ export default function VerseMenuScreen() {
       label: t('snapshot'),
       hint: t('snapshot_hint'),
       onPress: () => router.push({ pathname: '/snapshot/[id]', params }),
+    },
+    {
+      icon: 'note',
+      label: t('note'),
+      hint: noted ? state.notes[verse.id].replace(/\s+/g, ' ') : undefined,
+      tint: noted ? Colors.accent : undefined,
+      onPress: () => router.push({ pathname: '/note/[id]', params }),
     },
     {
       icon: saved ? 'bookmarkFill' : 'bookmark',
@@ -71,7 +79,11 @@ export default function VerseMenuScreen() {
                 <Icon name={row.icon} size={24} color={row.tint ?? Colors.text} />
                 <View style={styles.rowText}>
                   <Text style={styles.label}>{row.label}</Text>
-                  {row.hint && <Text style={styles.hint}>{row.hint}</Text>}
+                  {row.hint && (
+                    <Text style={styles.hint} numberOfLines={1}>
+                      {row.hint}
+                    </Text>
+                  )}
                 </View>
                 <Icon name="chevron" size={20} color={Colors.textTertiary} />
               </PressableScale>

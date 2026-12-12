@@ -20,6 +20,8 @@ export type AccountSnapshot = {
   };
   saved: string[];
   chapters: string[];
+  /** The reader's own notes, by verse id. Missing from a server that does not keep them yet. */
+  notes?: Record<string, string>;
   entitlement: { premium_until: string | null; trial_started_at: string | null };
 };
 
@@ -29,6 +31,10 @@ export type Syncable = {
   progress: Progress;
   saved: string[];
   chapters: string[];
+  /** The reader's own notes, by verse id. */
+  notes: Record<string, string>;
+  /** Verses whose note changed here and has not reached the account yet. */
+  noteEdits: string[];
   displayName: string | null;
   username: string | null;
   email: string | null;
@@ -41,6 +47,8 @@ export type SyncPayload = {
   progress: Partial<AccountSnapshot['progress']>;
   saved: string[];
   chapters: string[];
+  /** Only the notes that changed on this phone; an empty text deletes the note. */
+  notes: Record<string, string>;
   trial_started_at: string | null;
   merge?: boolean;
 };
@@ -62,6 +70,8 @@ export function toSyncPayload(state: Syncable, joining = false): SyncPayload {
     },
     saved: state.saved,
     chapters: state.chapters,
+    // A phone joining an account brings every note it holds, and the server keeps both sides.
+    notes: joining ? state.notes : Object.fromEntries(state.noteEdits.map((id) => [id, state.notes[id] ?? ''])),
     trial_started_at: state.entitlement.trialStartedAt,
     ...(joining ? { merge: true } : {}),
   };
@@ -91,6 +101,9 @@ export function adoptAccount<S extends Syncable>(state: S, account: AccountSnaps
     },
     saved: account.saved,
     chapters: account.chapters,
+    // A server that does not keep notes yet says nothing about them: they stay here, still to be sent.
+    notes: account.notes ?? state.notes,
+    noteEdits: account.notes ? [] : state.noteEdits,
     displayName: account.device.display_name,
     username: account.device.username,
     email: account.device.email,
