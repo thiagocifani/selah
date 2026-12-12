@@ -5,6 +5,9 @@
 //   EXPO_PUBLIC_REVENUECAT_ANDROID_KEY   goog_…
 //   EXPO_PUBLIC_REVENUECAT_ENTITLEMENT   entitlement identifier, "plus" unless set
 //
+// react-native-purchases is pinned to version 11: version 12 installs on iPhone through Swift
+// Package Manager only, which the rest of this app's native modules (CocoaPods) do not use yet.
+//
 // In RevenueCat: one entitlement, attached to a monthly subscription product (with a 7-day free
 // introductory offer) in the current offering. Expo Go has no native store module, so it stays
 // on the demo.
